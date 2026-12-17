@@ -1,163 +1,158 @@
-import { View, Text, Image as RNImage, ImageSourcePropType } from "react-native";
-import { useEffect, useState } from "react";
-import { TIMER_STAGES } from "@/src/constants";
-import { styles } from "../styles";
-import { THEME } from "../../../styles/theme";
+import { View, Text, ImageBackground, Pressable, StyleSheet } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Ionicons } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
+import { THEME, type } from "@/src/styles/theme";
+import { clock } from "@/src/components/Trip";
+import { Appointment } from "@/src/types";
 
+const art = [
+  require("../../../../assets/home/0.jpg"),
+  require("../../../../assets/home/1.jpg"),
+  require("../../../../assets/home/2.jpg"),
+  require("../../../../assets/home/3.jpg"),
+  require("../../../../assets/home/4.jpg"),
+  require("../../../../assets/home/5.jpg"),
+  require("../../../../assets/home/6.jpg"),
+  require("../../../../assets/home/7.jpg"),
+  require("../../../../assets/home/8.jpg"),
+  require("../../../../assets/home/9.jpg"),
+  require("../../../../assets/home/11.jpg"),
+  require("../../../../assets/home/12.jpg"),
+  require("../../../../assets/home/13.jpg"),
+];
+const stages = [90, 30, 20, 15, 12, 10, 5, 3, 2, 0];
 type Props = {
-  readyToShowResult: boolean;
-  departureAtISO: string | null;
-  departTimeText: string;
+  app: Appointment;
+  departure: Date;
   seconds: number;
-  timerText: string;
-  isConfirmed: boolean;
-  isCameraVerified: boolean;
+  weather: {
+    main: string;
+    description: string;
+    temp: number;
+    feelsLike: number;
+    humidity: number;
+    windSpeed: number;
+  } | null;
 };
-
-// "오늘/내일/날짜" 라벨 만들기 (출발 시각 기준)
-function departDayLabel(departureAtISO: string) {
-  const depart = new Date(departureAtISO);
-  if (Number.isNaN(depart.getTime())) return "";
-
-  const now = new Date();
-  const today0 = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
-  const depart0 = new Date(depart.getFullYear(), depart.getMonth(), depart.getDate(), 0, 0, 0, 0);
-
-  const diffDays = Math.round((depart0.getTime() - today0.getTime()) / (24 * 60 * 60 * 1000));
-
-  if (diffDays === 0) return "오늘";
-  if (diffDays === 1) return "내일";
-
-  // 그 외는 날짜로 표시
-  const day = depart.toLocaleDateString("ko-KR", { weekday: "short" as const });
-  const y = depart.getFullYear();
-  const m = String(depart.getMonth() + 1).padStart(2, "0");
-  const d = String(depart.getDate()).padStart(2, "0");
-  return `${y}.${m}.${d} (${day})`;
-}
-
-function getStage(seconds: number) {
-  if (seconds <= 0) return 0;
-  if (seconds <= TIMER_STAGES.URGENT) return 1;
-  if (seconds <= TIMER_STAGES.VERY_URGENT) return 2;
-  if (seconds <= TIMER_STAGES.PREPARE) return 3;
-  if (seconds <= TIMER_STAGES.DRESS) return 4;
-  if (seconds <= TIMER_STAGES.SHOWER) return 5;
-  return 6;
-}
-
-export default function TimerSection({
-  readyToShowResult,
-  departureAtISO,
-  departTimeText,
-  seconds,
-  timerText,
-  isConfirmed,
-  isCameraVerified,
-}: Props) {
-  const stage = getStage(seconds);
-
-  const dayPrefix =
-    readyToShowResult && departureAtISO ? `${departDayLabel(departureAtISO)} ` : "";
-
-  const [bearSource, setBearSource] = useState<ImageSourcePropType>(
-    require("../../../../assets/bears/bear_sleep.png")
-  );
-
-  useEffect(() => {
-    let pool: ImageSourcePropType[] = [];
-
-    if (stage === 0) {
-      pool = isCameraVerified
-        ? [
-          require("../../../../assets/bears/bear_busback.png"),
-          require("../../../../assets/bears/bear_bus.png"),
-        ]
-        : [require("../../../../assets/bears/bear_camera.png")];
-    } else if (stage === 1) {
-      pool = [require("../../../../assets/bears/bear_go3.png")];
-    } else if (stage === 2) {
-      pool = [
-        require("../../../../assets/bears/bear_hurry.png"),
-        require("../../../../assets/bears/bear_hurry2.png"),
-      ];
-    } else if (stage === 3) {
-      pool = [require("../../../../assets/bears/bear_bag.png")];
-    } else if (stage === 4) {
-      pool = [
-        require("../../../../assets/bears/bear_wearing.png"),
-        require("../../../../assets/bears/bear_wearing2.png"),
-      ];
-    } else if (stage === 5) {
-      pool = [
-        require("../../../../assets/bears/bear_shower.png"),
-        require("../../../../assets/bears/bear_shower2.png"),
-      ];
-    } else {
-      pool = [
-        require("../../../../assets/bears/bear_sleep.png"),
-        require("../../../../assets/bears/bear_bed.png"),
-      ];
-    }
-
-    setBearSource(pool[Math.floor(Math.random() * pool.length)]);
-  }, [stage, isCameraVerified]);
-
+export default function TimerSection({ app, departure, seconds, weather }: Props) {
+  const inset = useSafeAreaInsets();
+  const router = useRouter();
+  const verified = app.isCameraVerified;
+  const m = Math.ceil(seconds / 60);
+  const index = verified
+    ? seconds > 0
+      ? 11
+      : 12
+    : m === 0
+      ? 10
+      : stages.findIndex((limit) => m > limit);
+  const hours = Math.floor(m / 60);
+  const wet = weather && ["Rain", "Snow", "Thunderstorm"].includes(weather.main);
+  const arrival = new Date(+departure + 60000 * (app.selectedRoute?.summary.totalTimeMin ?? 0));
+  const date =
+    departure.toDateString() === new Date().toDateString()
+      ? ""
+      : departure.getMonth() + 1 + "/" + departure.getDate() + " ";
+  const place = app.destPlace?.name.split(" ")[0];
   return (
-    <View style={styles.timerCard}>
-      <Text style={styles.sectionLabel}>출발 추천 시간</Text>
-
-      {readyToShowResult && isConfirmed ? (
-        <>
-          <View style={styles.departRow}>
-            <Text style={styles.departTime}>
-              {dayPrefix}
-              {departTimeText}
-            </Text>
-
+    <View
+      style={{
+        backgroundColor: index === 2 || index === 3 ? "#f9fcfd" : index >= 8 ? "#eef1f2" : "#fcfaf6",
+        paddingTop: inset.top,
+      }}
+    >
+      <ImageBackground
+        source={art[index]}
+        style={{ width: "100%", aspectRatio: 390 / 300, minHeight: 280 }}
+        resizeMode="stretch"
+      >
+        <View style={s.top}>
+          <Text style={[type.button, { fontSize: 18, fontWeight: "900", flex: 1 }]}>출발했곰</Text>
+          {weather && (
             <View
-              style={[
-                styles.badge,
-                seconds <= TIMER_STAGES.VERY_URGENT && {
-                  backgroundColor: THEME.dangerSoft,
-                  borderColor: "#FECACA",
-                },
-              ]}
+              accessible
+              accessibilityLabel={
+                place +
+                " " +
+                weather.description +
+                " " +
+                Math.round(weather.temp) +
+                "도, 체감 " +
+                Math.round(weather.feelsLike) +
+                "도, 습도 " +
+                weather.humidity +
+                "퍼센트, 바람 초속 " +
+                weather.windSpeed +
+                "미터"
+              }
+              style={{ flexDirection: "row", alignItems: "center", gap: 6, maxWidth: "57%" }}
             >
-              <Text style={[styles.badgeText, seconds <= TIMER_STAGES.VERY_URGENT && styles.badgeDanger]}>
-                {seconds <= 0
-                  ? "지금 출발하세요!"
-                  : seconds <= TIMER_STAGES.VERY_URGENT
-                    ? "늦지 않게 서두르세요!"
-                    : seconds <= TIMER_STAGES.PREPARE
-                      ? "이제 소지품을 챙겨보세요!"
-                      : seconds <= TIMER_STAGES.DRESS
-                        ? "옷을 입어볼까요?"
-                        : seconds <= TIMER_STAGES.SHOWER
-                          ? "이제 씻어볼까요?"
-                          : "아직은 마음 놓으셔도 돼요"}
+              <Ionicons
+                name={
+                  wet
+                    ? weather.main === "Snow"
+                      ? "snow"
+                      : "rainy"
+                    : weather.main === "Clear"
+                      ? "sunny"
+                      : "cloud"
+                }
+                size={19}
+                color={weather.main === "Clear" ? "#e39132" : "#7892ad"}
+              />
+              <Text numberOfLines={1} style={{ flexShrink: 1, fontSize: 12, fontWeight: "600" }}>
+                {place}　{Math.round(weather.temp)}° · {weather.description}
               </Text>
             </View>
-          </View>
-
-          <View style={styles.countdownBox}>
-            <Text style={[styles.countdownText, seconds <= TIMER_STAGES.VERY_URGENT && styles.countdownDanger]}>
-              {timerText}
-            </Text>
-            <Text style={styles.countdownSub}>출발까지 남은 시간</Text>
-
-            <RNImage source={bearSource} style={styles.timerBear} resizeMode="contain" />
-          </View>
-
-          <Text style={[styles.ghostBtnText, { fontWeight: "600", fontSize: 12 }]}>
-            도착 10분 전 기준으로 안내해요
-          </Text>
-        </>
-      ) : (
-        <View style={styles.hintBox}>
-          <Text style={styles.hintText}>약속을 저장하면 출발 추천 시간과 타이머가 보여요.</Text>
+          )}
+          <Pressable hitSlop={10} accessibilityLabel="설정" onPress={() => router.push("/setting")}>
+            <Ionicons name="options-outline" size={21} />
+          </Pressable>
         </View>
-      )}
+        <View style={{ paddingHorizontal: 24, paddingTop: 12, alignItems: "flex-start", gap: 6 }}>
+          <Text style={type.caption}>
+            {verified ? "출발 인증 완료" : m ? "출발까지" : "출발할 시간이에요"}
+          </Text>
+          <Text adjustsFontSizeToFit numberOfLines={1} style={s.big}>
+            {verified ? (
+              clock(arrival)
+            ) : !m ? (
+              "지금 출발"
+            ) : (
+              <>
+                {hours > 0 && (
+                  <>
+                    {hours}
+                    <Text style={s.unit}> 시간 </Text>
+                  </>
+                )}
+                {(m % 60 > 0 || !hours) && (
+                  <>
+                    {m % 60}
+                    <Text style={s.unit}> 분</Text>
+                  </>
+                )}
+              </>
+            )}
+          </Text>
+          <Text style={[type.caption, { maxWidth: "65%" }]} numberOfLines={1}>
+            {verified
+              ? place + " 도착 예정"
+              : date + clock(departure) + " 출발  ·  " + app.originPlace?.name}
+          </Text>
+          {wet && !verified && m > 5 && (
+            <Text style={[type.caption, { color: THEME.muted, marginTop: 8 }]}>
+              {weather.main === "Snow" ? "눈이" : "비가"} 와요. 우산을 챙겨요
+            </Text>
+          )}
+        </View>
+      </ImageBackground>
     </View>
   );
 }
+const s = StyleSheet.create({
+  top: { flexDirection: "row", alignItems: "center", height: 64, gap: 14, paddingHorizontal: 24 },
+  big: { fontSize: 50, fontWeight: "800", letterSpacing: -2, color: THEME.text, maxWidth: "63%" },
+  unit: { fontSize: 21, letterSpacing: -1 },
+});

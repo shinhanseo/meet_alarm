@@ -78,9 +78,9 @@ export const styles = StyleSheet.create({
     borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: THEME.orangeSoft,
+    backgroundColor: THEME.subtle,
     borderWidth: 1,
-    borderColor: THEME.orangeBorder,
+    borderColor: THEME.border,
     marginRight: 12,
   },
 
@@ -109,14 +109,14 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 999,
-    backgroundColor: THEME.orangeSoft,
+    backgroundColor: THEME.subtle,
     borderWidth: 1,
-    borderColor: THEME.orangeBorder,
+    borderColor: THEME.border,
   },
 
   badgeText: {
     fontSize: 11,
     fontWeight: "800",
-    color: THEME.orangeDark,
+    color: THEME.text,
   },
 });

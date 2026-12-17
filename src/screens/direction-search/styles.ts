@@ -11,14 +11,14 @@ export const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: "#EEF0F3",
   },
-  headerTitle: { fontSize: 14, color: "#111827", marginBottom: 6 },
+  headerTitle: { fontSize: 14, color: THEME.text, marginBottom: 6 },
   headerRow: { flexDirection: "row", alignItems: "baseline" },
-  bigTime: { fontSize: 26, fontWeight: "800", color: "#111827" },
-  meta: { fontSize: 13, color: "#6B7280", marginLeft: 8 },
+  bigTime: { fontSize: 26, fontWeight: "800", color: THEME.text },
+  meta: { fontSize: 13, color: THEME.muted, marginLeft: 8 },
 
   badgeRow: { flexDirection: "row", gap: 8, marginTop: 10 },
   badge: {
-    backgroundColor: "#F3F4F6",
+    backgroundColor: THEME.subtle,
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 999,
@@ -29,25 +29,25 @@ export const styles = StyleSheet.create({
 
   card: {
     borderWidth: 1,
-    borderColor: "#E5E7EB",
+    borderColor: THEME.border,
     borderRadius: 16,
-    padding: 14,
+    padding: 16,
     backgroundColor: "#fff",
   },
-  cardActive: { borderColor: THEME.orangeBorder, backgroundColor: THEME.orangeSoft },
+  cardActive: { borderColor: THEME.action, backgroundColor: THEME.card },
   cardTop: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
   },
-  cardTitle: { fontSize: 15, fontWeight: "800", color: "#111827" },
-  cardTitleActive: { color: THEME.orange },
-  cardTime: { fontSize: 15, fontWeight: "800", color: "#111827" },
-  cardTimeActive: { color: THEME.orange },
+  cardTitle: { fontSize: 15, fontWeight: "800", color: THEME.text },
+  cardTitleActive: { color: THEME.action },
+  cardTime: { fontSize: 15, fontWeight: "800", color: THEME.text },
+  cardTimeActive: { color: THEME.action },
 
-  cardMeta: { marginTop: 6, fontSize: 13, color: "#6B7280" },
+  cardMeta: { marginTop: 6, fontSize: 13, color: THEME.muted },
 
-  chipsWrap: { flexDirection: "column", gap: 8, marginTop: 12 },
+  chipsWrap: { borderTopWidth: 1, borderTopColor: THEME.border, paddingTop: 16, marginTop: 14 },
 
   bottomBar: {
     position: "absolute",
@@ -60,12 +60,12 @@ export const styles = StyleSheet.create({
     backgroundColor: "#fff",
   },
   primaryBtn: {
-    backgroundColor: THEME.orange,
+    backgroundColor: THEME.action,
     paddingVertical: 14,
     borderRadius: 14,
     alignItems: "center",
   },
-  primaryBtnText: { color: THEME.text, fontSize: 15, fontWeight: "800" },
+  primaryBtnText: { color: THEME.onAction, fontSize: 15, fontWeight: "800" },
 
   center: {
     flex: 1,
@@ -74,5 +74,5 @@ export const styles = StyleSheet.create({
     padding: 16,
     backgroundColor: "#fff",
   },
-  centerTitle: { fontSize: 16, fontWeight: "800", color: "#111827" },
+  centerTitle: { fontSize: 16, fontWeight: "800", color: THEME.text },
 });

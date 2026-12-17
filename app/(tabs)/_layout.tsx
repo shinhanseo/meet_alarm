@@ -1,73 +1,51 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { Welcome } from "@/src/components/ui/Welcome";
+import { View } from "react-native";
+import { THEME } from "@/src/styles/theme";
 import { Tabs, useRouter } from "expo-router";
-import React, { useEffect } from "react";
-import { Ionicons } from "@expo/vector-icons";
+import React, { useEffect, useState } from "react";
+import { TabBar } from "@/src/components/ui/TabBar";
 import * as Notifications from "expo-notifications";
-import { initNotifications } from "@/src/lib/notifications";
+import { initNotifications, configureNotificationHandler } from "@/src/lib/notifications";
 
 export default function TabLayout() {
   const router = useRouter();
 
+  const [showWelcome, setWelcome] = useState<boolean | null>(null);
+  const key = "gom-welcome-v1";
+  function finish() {
+    setWelcome(false);
+    AsyncStorage.setItem(key, "done").catch(() => console.warn("온보딩 상태 저장 실패"));
+  }
   useEffect(() => {
-    // 알림 권한 요청 + Android 채널 설정
-    (async () => {
-      try {
-        await initNotifications();
-      } catch (e) {
-        console.warn("알람 권한 요청 실패:", e);
-      }
-    })();
-
+    configureNotificationHandler();
+    Promise.all([AsyncStorage.getItem(key), Notifications.getPermissionsAsync()])
+      .then(([seen, permission]) => {
+        if (permission.granted)
+          void initNotifications().catch(() => console.warn("알림 채널 초기화 실패"));
+        setWelcome(!seen && permission.status === "undetermined");
+      })
+      .catch(() => setWelcome(false));
+  }, []);
+  useEffect(() => {
     // 알림 클릭했을 때 화면으로 이동
-    const sub = Notifications.addNotificationResponseReceivedListener(
-      (res) => {
-        const data = res.notification.request.content.data as any;
-        if (data?.type === "ALARM") {
-          router.push("/");
-        }
+    const sub = Notifications.addNotificationResponseReceivedListener((res) => {
+      const data = res.notification.request.content.data as any;
+      if (data?.type === "ALARM") {
+        router.push("/");
       }
-    );
+    });
 
     return () => sub.remove();
   }, [router]);
 
+  if (showWelcome === null) return <View style={{ flex: 1, backgroundColor: THEME.room }} />;
+  if (showWelcome) return <Welcome finish={finish} />;
   return (
-    <Tabs screenOptions={{
-      headerShown: false,
-      tabBarStyle: {
-        backgroundColor: "#ffffff",
-      },
-      tabBarActiveTintColor: "#F97316",   // 활성 아이콘 색
-      tabBarInactiveTintColor: "#9CA3AF", // 비활성 아이콘 색
-    }}>
-      <Tabs.Screen
-        name="create-meeting"
-        options={{
-          title: "약속 만들기",
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="calendar" size={size ?? 28} color={color} />
-          ),
-        }}
-      />
-
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: "홈",
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="home" size={size ?? 28} color={color} />
-          ),
-        }}
-      />
-
-      <Tabs.Screen
-        name="appointments-list"
-        options={{
-          title: "약속 목록",
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="list" size={size ?? 28} color={color} />
-          ),
-        }}
-      />
+    <Tabs screenOptions={{ headerShown: false }} tabBar={(props) => <TabBar {...props} />}>
+      <Tabs.Screen name="index" options={{ title: "홈" }} />
+      <Tabs.Screen name="create-meeting" options={{ title: "약속 만들기" }} />
+      <Tabs.Screen name="appointments-list" options={{ title: "약속 목록" }} />
     </Tabs>
   );
 }

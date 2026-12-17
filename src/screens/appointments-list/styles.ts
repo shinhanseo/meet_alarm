@@ -18,7 +18,7 @@ export const styles = StyleSheet.create({
     backgroundColor: THEME.card,
     borderRadius: 18,
     borderWidth: 1,
-    borderColor: THEME.orangeBorder,
+    borderColor: THEME.border,
     overflow: "hidden",
 
     shadowColor: "#000",
@@ -113,7 +113,7 @@ export const styles = StyleSheet.create({
     borderRadius: 999,
     borderWidth: 1,
     borderColor: THEME.border,
-    backgroundColor: THEME.orangeSoft,
+    backgroundColor: THEME.subtle,
   },
 
   ddayText: {
@@ -127,13 +127,13 @@ export const styles = StyleSheet.create({
     paddingVertical: 8,
     borderRadius: 999,
     marginTop: 2,
-    backgroundColor: THEME.editSoft,
+    backgroundColor: THEME.subtle,
     borderWidth: 1,
-    borderColor: THEME.editBorder,
+    borderColor: THEME.border,
   },
 
   editText: {
-    color: THEME.edit,
+    color: THEME.action,
     fontSize: 12,
     fontWeight: "900",
   },
@@ -149,7 +149,7 @@ export const styles = StyleSheet.create({
     paddingVertical: 14,
     paddingHorizontal: 14,
     borderRadius: 14,
-    backgroundColor: THEME.orange,
+    backgroundColor: THEME.action,
     alignItems: "center",
   },
   primaryBtnText: { fontSize: 14, fontWeight: "900", color: "#fff" },

@@ -1,124 +1,76 @@
+import { useState } from "react";
 import { View, Text, StyleSheet } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import type { RouteSegment } from "@/src/types";
+import { THEME, type } from "@/src/styles/theme";
+import { subwayBadge, badgeInk, transitLabel, transitColor, duration } from "@/src/styles/transit";
 
-type Segment = {
-  type: "WALK" | "BUS" | "SUBWAY" | string;
-  timeText: string;
-  distanceM: number;
-  from?: string;
-  to?: string;
-  route?: string;
-  line?: string;
-  color?: string;
-};
-
-const formatDistance = (m?: number) => {
-  if (m == null) return "";
-  if (m < 1000) return `${m}m`;
-  const km = m / 1000;
-  return `${km.toFixed(km < 10 ? 1 : 0)}km`;
-};
-
-function formatBusRoute(route?: string) {
-  if (!route) return "버스";
-
-  // 숫자만 추출 (버스 번호)
-  const number = route.match(/\d+/)?.[0] ?? "";
-
-  if (route.includes("직행") || route.includes("광역")) {
-    return `광역버스 ${number}`;
-  }
-
-  if (route.includes("마을")) {
-    return `버스 ${number}`;
-  }
-
-  if (route.includes("일반")) {
-    return `버스 ${number}`;
-  }
-
-  return `버스 ${number}`;
-}
-
-export function SegmentChip({ seg }: { seg: Segment }) {
-  const mins = parseInt(seg.timeText.replace(/[^0-9]/g, "")) || 0;
-  if (mins == 0) return;
-
-  const dist = formatDistance(seg.distanceM);
-  const walkSuffix = dist ? `(${dist})` : "";
-
-  const mainLabel =
-    seg.type === "WALK"
-      ? `🚶 도보 ${seg.timeText}${walkSuffix}`
-      : seg.type === "BUS"
-        ? `🚌 ${formatBusRoute(seg.route)} ${seg.timeText}`
-        : seg.type === "SUBWAY"
-          ? `🚇 ${seg.line ?? "지하철"} ${seg.timeText}`
-          : seg.type === "AIRPLANE"
-            ? `✈️ 비행기 ${seg.timeText}`
-            : seg.type === "EXPRESSBUS"
-              ? `🚎 고속/시외 버스 ${seg.timeText}`
-              : `${seg.type} ${seg.timeText}`
-
-  const subLabel =
-    seg.from && seg.to
-      ? seg.type === "SUBWAY"
-        ? `${seg.from}역 → ${seg.to}역`
-        : `${seg.from} → ${seg.to}`
-      : "";
-
-  const isWalk = seg.type === "WALK";
-
-  const backgroundColor = isWalk
-    ? "#E2E2E2"                    // 도보: 화이트
-    : seg.color
-      ? `#${seg.color}`              // 버스/지하철: 원래 색 유지
-      : "#3B82F6";
-
-  const borderColor = isWalk ? "#E7E5E4" : "transparent";
-  const textColor = isWalk ? "#111827" : "#FFFFFF";
-
+function WalkLine() {
+  const [height, setHeight] = useState(0);
   return (
-    <View style={{ gap: 4 }}>
-      <View
-        style={[
-          styles.chip,
-          {
-            backgroundColor,
-            borderColor,
-            borderWidth: isWalk ? 1 : 0,
-          },
-        ]}
-      >
-        <Text style={[styles.chipText, { color: textColor }]}>
-          {mainLabel}
-        </Text>
-      </View>
-
-      {!!subLabel && (
-        <Text style={styles.chipSubText} numberOfLines={1}>
-          {subLabel}
-        </Text>
-      )}
+    <View style={s.line} onLayout={e => setHeight(e.nativeEvent.layout.height)}>
+      {Array.from({ length: Math.floor(height / 4) }, (_, i) => (
+        <View key={i} style={{ width: 2, height: 2, marginBottom: 2, borderRadius: 1, backgroundColor: "#A7B5C6" }} />
+      ))}
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  chip: {
-    alignSelf: "flex-start",
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 999,
-  },
-  chipText: {
-    fontSize: 15,
-    fontWeight: "800",
-  },
-  chipSubText: {
-    fontSize: 12,
-    color: "#6B7280",
-    marginLeft: 6,
-  },
+export function SegmentTimeline({ segments }: { segments: RouteSegment[] }) {
+  const rows = segments.filter((seg) => duration(seg) > 0);
+  return (
+    <View>
+      {rows.map((seg, i) => {
+        const walk = seg.type === "WALK";
+        const bus = seg.type === "BUS";
+        const last = i === rows.length - 1;
+        const transfer = walk && i > 0 && !last;
+        const color = walk ? "#8999AD" : transitColor(seg);
+        const name = transitLabel(seg);
+        const badge = seg.type === "SUBWAY" ? subwayBadge(name) : "";
+        const label = transfer ? "환승 도보" : bus ? name.replace(/^버스\s+/, "") : name;
+        const path = transfer && seg.from && seg.from === seg.to
+          ? seg.from + " 환승"
+          : [seg.from, seg.to].filter(Boolean).join(" → ");
+        const distance = seg.distanceM > 0 ? seg.distanceM.toLocaleString("ko-KR") + "m" : "";
+        const detail = [path, distance].filter(Boolean).join(" · ");
+        return (
+          <View key={i} style={[s.row, !last && { paddingBottom: 16 }]}>
+            {!last && (walk ? <WalkLine /> : <View style={[s.line, { backgroundColor: color }]} />)}
+            <View style={[s.dot, { borderColor: color }]} />
+            <View style={{ flex: 1 }}>
+              <View style={s.header}>
+                {!walk && (
+                  <View style={[s.badge, badge.length > 1 && s.wide, { backgroundColor: color, borderRadius: bus ? 5 : 10 }]}>
+                    {badge ? (
+                      <Text numberOfLines={1} adjustsFontSizeToFit style={[s.number, { color: badgeInk(color) }]}>
+                        {badge}
+                      </Text>
+                    ) : (
+                      <Ionicons name={bus ? "bus-outline" : "navigate-outline"} size={14} color="white" />
+                    )}
+                  </View>
+                )}
+                <Text style={[s.title, { flex: 1 }]} accessibilityLabel={transfer ? label : name}>{label}</Text>
+                <Text style={s.title}>{seg.timeText}</Text>
+              </View>
+              {!!detail && <Text style={s.detail}>{detail}</Text>}
+            </View>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+const s = StyleSheet.create({
+  row: { flexDirection: "row", paddingLeft: 23 },
+  line: { position: "absolute", top: 10, bottom: -10, left: 4, width: 2 },
+  dot: { position: "absolute", top: 5, left: 0, width: 10, height: 10, borderRadius: 5, borderWidth: 2, backgroundColor: THEME.card },
+  header: { flexDirection: "row", alignItems: "center", gap: 6 },
+  badge: { width: 19, height: 19, alignItems: "center", justifyContent: "center" },
+  wide: { width: 32 },
+  number: { fontSize: 12, fontWeight: "800" },
+  title: { ...type.button, fontSize: 14, lineHeight: 20, color: THEME.text },
+  detail: { ...type.caption, marginTop: 4, fontWeight: "500", color: THEME.muted },
 });
-
-

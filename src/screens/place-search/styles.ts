@@ -28,7 +28,7 @@ export const styles = StyleSheet.create({
   input: {
     height: 44,
     borderWidth: 1,
-    borderColor: "#E5E7EB",
+    borderColor: THEME.border,
     borderRadius: 12,
     paddingHorizontal: 12,
     backgroundColor: "#F9FAFB",
@@ -38,11 +38,11 @@ export const styles = StyleSheet.create({
   item: {
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: "#F3F4F6",
+    borderBottomColor: THEME.subtle,
   },
-  itemTitle: { fontSize: 15, fontWeight: "700", color: "#111827" },
-  itemSub: { marginTop: 4, fontSize: 12, color: "#6B7280" },
+  itemTitle: { fontSize: 15, fontWeight: "700", color: THEME.text },
+  itemSub: { marginTop: 4, fontSize: 12, color: THEME.muted },
 
-  empty: { paddingVertical: 18, textAlign: "center", color: "#6B7280" },
+  empty: { paddingVertical: 18, textAlign: "center", color: THEME.muted },
   center: { flex: 1, justifyContent: "center", alignItems: "center" },
 });

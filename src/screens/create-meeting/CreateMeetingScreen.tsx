@@ -1,10 +1,13 @@
-import { useEffect, useMemo, useState, useRef } from "react";
-import { View, Text, ActivityIndicator, ScrollView, Alert, Image } from "react-native";
-import { Region } from "react-native-maps";
+import { Sheet } from "@/src/components/ui/Sheet";
+import { Action } from "@/src/components/ui/Action";
+import { BottomBar } from "./components/BottomBar";
+import { TimeSheet } from "./components/TimeSheet";
+import { ProgressSection } from "./components/ProgressSection";
+import { useEffect, useMemo, useState, useRef, useCallback } from "react";
+import { View, Text, ScrollView, Alert } from "react-native";
+
 import * as Location from "expo-location";
-import { useRouter } from "expo-router";
-import { useFocusEffect } from "expo-router";
-import { useCallback } from "react";
+import { useLocalSearchParams, useRouter, useFocusEffect } from "expo-router";
 
 import { usePlacesStore } from "../../store/usePlacesStore";
 import { useNetworkStore } from "../../store/useNetworkStore";
@@ -12,11 +15,8 @@ import { styles } from "./styles";
 
 import { HeaderBar } from "./components/HeaderBar";
 import { InputCard } from "./components/InputCard";
-import { CreateMeetingRouteSection } from "./components/CreateMeetingRouteSection";
-import { ProgressSection } from "./components/ProgressSection";
-import { TipSection } from "./components/TipSection";
-import { BottomBar } from "./components/BottomBar";
-import { DatePickerModal } from "./components/DatePickerModal";
+import { Trip, departure } from "@/src/components/Trip";
+import { DatePickerModal } from "@/src/components/ui/DatePickerModal";
 
 import { API_BASE_URL } from "@/src/config/env";
 import axios from "axios";
@@ -45,6 +45,7 @@ function formatDateLabel(yyyyMMdd: string) {
 
 export default function CreateMeetingScreen() {
   const router = useRouter();
+  const { initialDay } = useLocalSearchParams<{ initialDay?: string }>();
 
   const {
     myHouse,
@@ -59,7 +60,6 @@ export default function CreateMeetingScreen() {
     scheduleDepartureAlarm,
 
     setDbId,
-
   } = usePlacesStore();
 
   const { offline } = useNetworkStore();
@@ -72,7 +72,6 @@ export default function CreateMeetingScreen() {
   const meetingTime = meetingTimeStr ?? "";
   const meetingTitle = draft?.meetingTitle ?? "";
 
-  const [region, setRegion] = useState<Region | null>(null);
   const [showDateModal, setShowDateModal] = useState(false);
 
   const today = getLocalYYYYMMDD(new Date());
@@ -85,12 +84,17 @@ export default function CreateMeetingScreen() {
   useFocusEffect(
     useCallback(() => {
       const d = usePlacesStore.getState().draft;
-      if (!d || d.mode !== "create" || !d.originPlace) {
+      if (!d || d.mode !== "create") {
         startDraft();
       }
 
+      if (initialDay && /^\d{4}-\d{2}-\d{2}$/.test(initialDay)) {
+        if (usePlacesStore.getState().draft?.meetingDate !== initialDay)
+          setDraftMeetingDate(initialDay);
+        router.setParams({ initialDay: "" });
+      }
       didInitLocationRef.current = false;
-    }, [startDraft])
+    }, [startDraft, initialDay, router, setDraftMeetingDate]),
   );
 
   const shownRef = useRef(false);
@@ -99,18 +103,16 @@ export default function CreateMeetingScreen() {
     if (offline && !shownRef.current) {
       shownRef.current = true;
 
-      Alert.alert(
-        "인터넷 연결 필요",
-        "약속 설정은 인터넷 연결 후 이용할 수 있어요.",
-        [{
+      Alert.alert("인터넷 연결 필요", "약속 설정은 인터넷 연결 후 이용할 수 있어요.", [
+        {
           text: "확인",
           onPress: () => {
             shownRef.current = false;
-          }
-        }]
-      );
+          },
+        },
+      ]);
     }
-  }, [offline])
+  }, [offline]);
 
   useEffect(() => {
     if (!draft) return;
@@ -121,7 +123,7 @@ export default function CreateMeetingScreen() {
 
   useEffect(() => {
     if (didInitLocationRef.current) return;
-    if (!draft || draft.mode !== "create") return;
+    if (draft?.mode !== "create") return;
 
     didInitLocationRef.current = true;
 
@@ -139,8 +141,6 @@ export default function CreateMeetingScreen() {
         longitudeDelta: 0.01,
       };
 
-      setRegion(r);
-
       const curDraft = usePlacesStore.getState().draft;
       if (curDraft?.mode === "create" && !curDraft.originPlace) {
         setDraftPlaceSilent("origin", {
@@ -150,24 +150,24 @@ export default function CreateMeetingScreen() {
           lng: r.longitude,
         });
       }
-    })();
+    })().catch(() => {
+      /* 위치 조회 실패 시 출발지를 직접 입력 */
+    });
   }, [draft?.mode, setDraftPlaceSilent]);
-
 
   const openSearch = (mode: "origin" | "dest") => {
     router.push({ pathname: "/place-search", params: { mode, scope: "draft", type: "create" } });
   };
 
-  const openTimer = () => {
-    router.push({ pathname: "/set-time", params: { scope: "draft", type: "create" } });
-  };
+  const [showTime, setShowTime] = useState(false);
+  const openTimer = () => setShowTime(true);
 
   const directionSearch = () => {
     if (!originPlace || !destPlace || !meetingDate || !meetingTimeStr) {
       Alert.alert(
         "입력이 필요해요",
         `${!originPlace ? "출발지" : !destPlace ? "도착지" : !meetingDate ? "약속 날짜" : "약속 시간"}를 먼저 설정해주세요.`,
-        [{ text: "확인" }]
+        [{ text: "확인" }],
       );
       return;
     }
@@ -177,55 +177,30 @@ export default function CreateMeetingScreen() {
   const readyInput = !!(originPlace && destPlace && meetingDate && meetingTimeStr && meetingTitle);
   const readyToSave = !!(readyInput && selectedRoute);
 
-  const doneCount = [
-    !!originPlace,
-    !!destPlace,
-    !!meetingDate,
-    !!meetingTimeStr,
-    !!selectedRoute,
-    !!meetingTitle,
-  ].filter(Boolean).length;
-
-  const progressText = useMemo(() => {
-    if (doneCount === 0) return "아직 아무것도 설정되지 않았어요.";
-    if (doneCount === 1) return "좋아요. 하나만 더 설정해봐요.";
-    if (doneCount === 2) return "좋아요. 네 가지만 더 하면 돼요.";
-    if (doneCount === 3) return "절반 왔어요. 두개만 설정하면 경로를 선택할 수 있어요!";
-    if (doneCount === 4) return "정말 다 왔어요. 마지막 하나만 선택해주세요!";
-    if (doneCount === 5) return "다 왔어요. 이제 경로를 선택하세요!";
-    return "준비 완료! 저장하면 약속을 늦지 않게 알려드릴게요";
-  }, [doneCount]);
-
   const dateText = useMemo(() => {
     if (!meetingDate) return "";
     return formatDateLabel(meetingDate);
   }, [meetingDate]);
 
-  const meetingDateLabel = useMemo(() => {
-    if (!meetingDate) return "";
-    if (meetingDate === today) return "오늘";
-    if (meetingDate === tomorrowDate) return "내일";
-    return dateText;
-  }, [meetingDate, today, tomorrowDate, dateText]);
-
-  const routeSummaryText = useMemo(() => {
-    if (!selectedRoute) return "";
-    const s = selectedRoute.summary;
-    return `총 ${s.totalTimeText} · 도보 ${s.totalWalkTimeText} · 환승 ${s.transferCount}회 · ${s.totalFare.toLocaleString()}원`;
-  }, [selectedRoute]);
-
+  const leave = departure(meetingDate, meetingTimeStr, selectedRoute);
+  const [house, showHouse] = useState(false);
+  const registerHouse = () => {
+    showHouse(false);
+    router.push({ pathname: "/place-search", params: { mode: "origin", scope: "house" } });
+  };
   const onPressSave = async () => {
     if (!readyToSave) return;
 
     const id = await saveDraft();
     if (!id) {
-      Alert.alert("오류", "약속 저장에 실패했습니다.");
-      return;
+      throw new Error("약속 저장 실패");
     }
 
+    const issues: string[] = [];
     try {
       await scheduleDepartureAlarm(id);
     } catch (err) {
+      issues.push("알림 예약");
       console.error("알림 예약 실패:", err);
     }
 
@@ -244,47 +219,40 @@ export default function CreateMeetingScreen() {
 
       setDbId(id, dbId);
     } catch (err) {
+      issues.push("서버 동기화");
       console.error("DB 저장 실패 : ", err);
     }
 
-    router.replace("/appointments-list");
+    router.replace({
+      pathname: "/appointments-list",
+      params: {
+        notice: issues.length
+          ? "기기에 저장했지만 " + issues.join(", ") + "에 실패했어요."
+          : "약속을 저장했어요",
+      },
+    });
   };
 
-  const onPressMyHouse = () => {
-    if (myHouse) {
-      setDraftPlaceSilent("origin", myHouse);
-    } else {
-      router.push({
-        pathname: "/place-search",
-        params: { mode: "origin", scope: "house" },
-      });
-    }
-  };
-
-  if (!region) {
-    return (
-      <View style={styles.loading}>
-        <ActivityIndicator size="large" />
-        <Text style={styles.loadingText}>내 위치 불러오는 중...</Text>
-      </View>
-    );
-  }
-
+  const onPressMyHouse = () => (myHouse ? setDraftPlaceSilent("origin", myHouse) : showHouse(true));
   return (
     <View style={styles.container}>
-      <HeaderBar title="약속 설정" />
+      <HeaderBar title="약속 만들기" />
 
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      >
         <ProgressSection
-          originDone={!!originPlace}
-          destDone={!!destPlace}
-          dateDone={!!meetingDate}
-          timeDone={!!meetingTimeStr}
-          titleDone={!!meetingTitle}
-          routeDone={!!selectedRoute}
-          doneCount={doneCount}
-          progressText={progressText}
-          showTips={!readyInput}
+          leave={leave}
+          total={selectedRoute?.summary.totalTimeText}
+          editing={false}
+          origin={!!originPlace}
+          destination={!!destPlace}
+          date={!!meetingDate}
+          time={!!meetingTimeStr}
+          title={!!meetingTitle}
         />
 
         <InputCard
@@ -292,11 +260,12 @@ export default function CreateMeetingScreen() {
           destName={destPlace ? destPlace.name : ""}
           onPressOrigin={() => openSearch("origin")}
           onPressDest={() => openSearch("dest")}
-
           onPressMyHouse={onPressMyHouse}
           myHouseEnabled={!!myHouse}
-
-          meetingDateLabel={meetingDateLabel}
+          meetingDateLabel={dateText
+            .replace(/^\d{4}\./, "")
+            .replace(".", "월 ")
+            .replace(" (", "일 (")}
           isTodayActive={meetingDate === today}
           isTomorrowActive={meetingDate === tomorrowDate}
           onPressToday={() => setDraftMeetingDate(today)}
@@ -308,42 +277,33 @@ export default function CreateMeetingScreen() {
           onPressTime={openTimer}
         />
 
-
-        <CreateMeetingRouteSection
-          selectedRoute={selectedRoute}
-          readyInput={readyInput}
-          routeSummaryText={routeSummaryText}
-          onPressSearch={directionSearch}
-          onPressClear={() => {
-            setDraftSelectedRoute(null);
-          }}
+        {selectedRoute && (
+          <Trip
+            route={selectedRoute}
+            change={directionSearch}
+            clear={() => setDraftSelectedRoute(null)}
+          />
+        )}
+        {house && (
+          <Sheet title="우리집 설정" close={() => showHouse(false)}>
+            <Text>등록된 주소가 없어요.</Text>
+            <Action label="우리집 등록" onPress={registerHouse} />
+          </Sheet>
+        )}
+        <BottomBar
+          editing={false}
+          label={selectedRoute ? "약속 저장" : "대중교통 경로 찾기"}
+          disabled={selectedRoute ? !readyToSave : !readyInput}
+          save={selectedRoute ? onPressSave : undefined}
+          search={directionSearch}
         />
-
-        <TipSection
-          originDone={!!originPlace}
-          destDone={!!destPlace}
-          dateDone={!!meetingDate}
-          timeDone={!!meetingTimeStr}
-          titleDone={!!meetingTitle}
-          routeDone={!!selectedRoute}
-          doneCount={doneCount}
-          progressText={progressText}
-        />
-
-        <View style={styles.bottomSpacer} />
       </ScrollView>
-
-      <BottomBar
-        readyToSave={readyToSave}
-        selectedRouteExists={!!selectedRoute}
-        onPressSave={onPressSave}
-      />
-
+      {showTime && <TimeSheet close={() => setShowTime(false)} />}
       <DatePickerModal
         visible={showDateModal}
         date={meetingDate ? ymdToDate(meetingDate) : new Date()}
         onConfirm={(picked) => {
-          if (picked.getTime() < new Date().getTime()) {
+          if (getLocalYYYYMMDD(picked) < getLocalYYYYMMDD()) {
             Alert.alert("이미 지난 날짜입니다", "날짜를 다시 설정해주세요", [{ text: "확인" }]);
             return;
           }

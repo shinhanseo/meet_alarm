@@ -1,7 +1,7 @@
 // app.config.js
 export default {
   expo: {
-    name: "지금이니",
+    name: "출발했곰",
     slug: "meet-alarm",
     version: "1.0.0",
     orientation: "portrait",
@@ -12,11 +12,20 @@ export default {
 
     ios: {
       bundleIdentifier: "com.imkara1.meetalarm",
-      bundleName: "지금이니",
+      bundleName: "출발했곰",
       supportsTablet: false,
       buildNumber: "3",
       icon: "./assets/bears/right_now_icon.png",
       infoPlist: {
+        NSSupportsLiveActivities: true,
+        UIApplicationSceneManifest: {
+          UIApplicationSupportsMultipleScenes: false,
+          UISceneConfigurations: {
+            UIWindowSceneSessionRoleApplication: [
+              { UISceneConfigurationName: "Default", UISceneDelegateClassName: "GomSceneDelegate" },
+            ],
+          },
+        },
         NSCameraUsageDescription: "출발 인증 사진을 위해 카메라 접근이 필요해요.",
         NSLocationWhenInUseUsageDescription: "출발지를 현재위치로 설정하기 위해 위치 접근이 필요해요.",
         NSUserNotificationUsageDescription: "약속 알림을 보내기 위해 알림 권한이 필요해요.",
@@ -45,16 +54,18 @@ export default {
     },
 
     plugins: [
+      "./plugins/withGomScene",
+      "./plugins/withLive",
       "expo-router",
       [
         "expo-splash-screen",
         {
-          image: "./assets/images/splash-icon.png",
-          imageWidth: 200,
+          image: "./assets/scenes/splash.png",
+          imageWidth: 340,
           resizeMode: "contain",
-          backgroundColor: "#ffffff",
+          backgroundColor: "#FCF8F1",
           dark: {
-            backgroundColor: "#000000",
+            backgroundColor: "#FCF8F1",
           },
         },
       ],

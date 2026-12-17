@@ -1,7 +1,6 @@
-import { View, Text, TextInput, Pressable } from "react-native";
-import { styles } from "../styles";
+import { View, Text, TextInput, Pressable, StyleSheet } from "react-native";
 import { THEME } from "@/src/styles/theme";
-import { MaterialIcons } from "@expo/vector-icons";
+import { Ionicons } from "@expo/vector-icons";
 
 type Props = {
   originName: string;
@@ -26,155 +25,99 @@ type Props = {
   onPressTime: () => void;
 };
 
-export function InputCard(props: Props) {
+export function InputCard(p: Props) {
+  const [h, m] = p.meetingTime.split(":");
+  const time = p.meetingTime
+    ? (Number(h) < 12 ? "오전 " : "오후 ") + (Number(h) % 12 || 12) + ":" + m
+    : "약속 시간 선택";
+  const arrow = <Ionicons name="chevron-forward" size={16} color={THEME.placeholder} />;
   return (
-    <View style={styles.card}>
-
-      <View style={{ flex: 1 }}>
-        <View style={styles.row}>
-          <MaterialIcons name="location-on" size={18} color={THEME.orange} />
-          <Text style={styles.label}>출발</Text>
-
-          <Pressable onPress={props.onPressOrigin} style={{ flex: 1 }}>
-            <View style={styles.fakeInput}>
-              <Text
-                style={[
-                  styles.fakeInputText,
-                  !props.originName && { color: THEME.placeholder },
-                ]}
-                numberOfLines={1}
-              >
-                {props.originName || "출발지를 입력하세요"}
-              </Text>
-            </View>
-          </Pressable>
-
-          <Pressable
-            onPress={props.onPressMyHouse}
-            style={[
-              styles.houseBtn,
-              props.myHouseEnabled ? styles.houseBtnOn : styles.houseBtnOff,
-            ]}
-            hitSlop={8}
-          >
-            <Text
-              style={[
-                styles.houseBtnText,
-                props.myHouseEnabled
-                  ? styles.houseBtnTextOn
-                  : styles.houseBtnTextOff,
-              ]}
-              numberOfLines={1}
-            >
-              우리집
+    <>
+      <View style={s.box}>
+        <View style={s.line}>
+          <Pressable style={s.place} onPress={p.onPressOrigin}>
+            <Ionicons name="ellipse-outline" size={14} color={THEME.text} />
+            <Text numberOfLines={1} style={s.value}>
+              {p.originName || "출발지 선택"}
             </Text>
           </Pressable>
-        </View>
-
-        {/* 도착  */}
-        <View style={styles.row}>
-          <MaterialIcons name="flag" size={18} color={THEME.orange} />
-          <Text style={styles.label}>도착</Text>
-
-          <Pressable onPress={props.onPressDest} style={{ flex: 1 }}>
-            <View style={styles.fakeInput}>
-              <Text
-                style={[
-                  styles.fakeInputText,
-                  !props.destName && { color: THEME.placeholder },
-                ]}
-                numberOfLines={1}
-              >
-                {props.destName || "도착지는 어디인가요?"}
-              </Text>
-            </View>
+          <Pressable hitSlop={6} style={s.home} onPress={p.onPressMyHouse}>
+            <Ionicons name="home-outline" size={14} />
+            <Text style={s.small}>우리집</Text>
           </Pressable>
         </View>
-
-        {/* 날짜 */}
-        <View style={styles.row}>
-          <MaterialIcons name="event" size={18} color={THEME.orange} />
-          <Text style={styles.label}>날짜</Text>
-
-          <Pressable onPress={props.onPressCalendar} style={{ flex: 1 }}>
-            <View style={styles.fakeInput}>
-              <Text style={styles.fakeInputText} numberOfLines={1}>
-                {props.meetingDateLabel || "약속 날짜"}
-              </Text>
-            </View>
+        <Pressable onPress={p.onPressDest} style={s.line}>
+          <Ionicons name="square" size={13} />
+          <Text numberOfLines={1} style={[s.value, !p.destName && s.hint]}>
+            {p.destName || "도착지를 입력하세요"}
+          </Text>
+          {arrow}
+        </Pressable>
+      </View>
+      <View style={s.box}>
+        <View style={s.line}>
+          <Text style={s.label}>날짜</Text>
+          <Pressable
+            onPress={p.onPressCalendar}
+            style={{ flex: 1, justifyContent: "center", minHeight: 44 }}
+            hitSlop={6}
+          >
+            <Text adjustsFontSizeToFit numberOfLines={1} style={[s.value, { flex: 0 }]}>
+              {p.meetingDateLabel || "약속 날짜"}
+            </Text>
           </Pressable>
-
-          <View style={styles.segment}>
-            <Pressable
-              onPress={props.onPressToday}
-              style={[
-                styles.segmentBtn,
-                props.isTodayActive && styles.segmenttodayBtnActive,
-              ]}
-            >
-              <Text
-                style={[
-                  styles.segmentText,
-                  props.isTodayActive && styles.segmentTextActive,
-                ]}
-              >
-                오늘
-              </Text>
-            </Pressable>
-
-            <View style={styles.segmentDivider} />
-
-            <Pressable
-              onPress={props.onPressTomorrow}
-              style={[
-                styles.segmentBtn,
-                props.isTomorrowActive && styles.segmenttomorrowBtnActive,
-              ]}
-            >
-              <Text
-                style={[
-                  styles.segmentText,
-                  props.isTomorrowActive && styles.segmentTextActive,
-                ]}
-              >
-                내일
-              </Text>
-            </Pressable>
+          <View style={s.tabs}>
+            {["오늘", "내일"].map((v, i) => {
+              const active = i ? p.isTomorrowActive : p.isTodayActive;
+              return (
+                <Pressable
+                  key={v}
+                  hitSlop={{ top: 5, bottom: 5 }}
+                  style={[s.tab, active && { backgroundColor: THEME.action }]}
+                  onPress={i ? p.onPressTomorrow : p.onPressToday}
+                >
+                  <Text style={[s.small, active && { color: "white" }]}>{v}</Text>
+                </Pressable>
+              );
+            })}
           </View>
         </View>
-
-        {/* 시간 */}
-        <View style={styles.row}>
-          <MaterialIcons name="schedule" size={18} color={THEME.orange} />
-          <Text style={styles.label}>시간</Text>
-
-          <Pressable onPress={props.onPressTime} style={styles.timePressable}>
-            <TextInput
-              value={props.meetingTime}
-              placeholder="언제 만나기로 하셨나요?"
-              placeholderTextColor={THEME.placeholder}
-              style={styles.timeinput}
-              editable={false}
-              pointerEvents="none"
-            />
-          </Pressable>
-        </View>
-
-        {/* 제목 */}
-        <View style={styles.row}>
-          <MaterialIcons name="edit" size={18} color={THEME.orange} />
-          <Text style={styles.label}>제목</Text>
-
+        <Pressable onPress={p.onPressTime} style={s.line}>
+          <Text style={s.label}>시간</Text>
+          <Text style={[s.value, !p.meetingTime && s.hint]}>{time}</Text>
+          {arrow}
+        </Pressable>
+        <View style={[s.line, { borderTopWidth: StyleSheet.hairlineWidth, borderColor: THEME.border }]}>
+          <Text style={s.label}>제목</Text>
           <TextInput
-            value={props.meetingTitle}
-            onChangeText={props.onChangeMeetingTitle}
+            value={p.meetingTitle}
+            onChangeText={p.onChangeMeetingTitle}
+            style={[s.value, { minHeight: 46 }]}
             placeholder="무슨 약속인가요?"
             placeholderTextColor={THEME.placeholder}
-            style={styles.input}
             returnKeyType="done"
           />
         </View>
       </View>
-    </View>
+    </>
   );
 }
+const s = StyleSheet.create({
+  box: { backgroundColor: "white", borderRadius: 20, paddingHorizontal: 17, paddingVertical: 4 },
+  line: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 53 },
+  place: { flex: 1, flexDirection: "row", gap: 10, alignItems: "center", minHeight: 48 },
+  value: { fontSize: 15, fontWeight: "600", flex: 1, color: THEME.text },
+  label: { width: 44, fontSize: 14, color: THEME.muted, fontWeight: "500" },
+  hint: { color: THEME.placeholder },
+  home: {
+    flexDirection: "row",
+    gap: 5,
+    alignItems: "center",
+    padding: 9,
+    borderRadius: 10,
+    backgroundColor: THEME.subtle,
+  },
+  small: { fontSize: 13, fontWeight: "600", color: THEME.text },
+  tabs: { padding: 3, backgroundColor: THEME.subtle, borderRadius: 11, flexDirection: "row" },
+  tab: { paddingVertical: 7, paddingHorizontal: 9, borderRadius: 9 },
+});
