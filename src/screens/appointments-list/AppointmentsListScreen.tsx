@@ -156,7 +156,7 @@ export default function AppointmentsListScreen() {
             borderRadius: 15,
           }}
         >
-          <Text accessibilityLiveRegion="polite" style={{ color: THEME.onAction }}>
+          <Text accessibilityLiveRegion="polite" style={{ color: THEME.onAction, textAlign: "center" }}>
             {notice}
           </Text>
         </View>
