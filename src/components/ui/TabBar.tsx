@@ -81,6 +81,6 @@ const styles = StyleSheet.create({
     gap: space.xs,
     borderRadius: radius.pill,
   },
-  active: { backgroundColor: THEME.action, flexGrow: 1.4 },
+  active: { backgroundColor: THEME.action },
   label: { color: THEME.onAction, flexShrink: 1 },
 });
