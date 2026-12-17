@@ -1,3 +1,8 @@
+# 신발 인식 모델 실험 기록
+
+기기에서 TensorFlow로 신발을 판별하던 실험 코드다. 현재 앱은 `src/lib/photoApi.ts`의 `sendPhotoForVerdict`로 판정을 요청한다. 아래 예제에 필요한 TensorFlow 패키지는 앱에 포함하지 않는다.
+
+```ts
 import * as tf from "@tensorflow/tfjs";
 import "@tensorflow/tfjs-react-native";
 import { decodeJpeg } from "@tensorflow/tfjs-react-native";
@@ -57,4 +62,4 @@ export async function predictShoe(uri: string) {
     notShoe: probs[IDX_NOT] ?? 0,
   };
 }
-
+```

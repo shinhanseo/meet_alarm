@@ -1,6 +1,5 @@
 import { Platform } from "react-native";
 import * as Device from "expo-device";
-import * as Application from "expo-application";
 
 export function getInstallMeta() {
   const platform = Platform.OS; // 'ios' | 'android'
