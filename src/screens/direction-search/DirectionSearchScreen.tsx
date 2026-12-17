@@ -10,7 +10,7 @@ import { API_BASE_URL } from "@/src/config/env";
 import { Route } from "@/src/types";
 import { useLocalSearchParams, useRouter } from "expo-router";
 
-import { SegmentChip } from "@/src/components/SegmentChip";
+import { SegmentTimeline } from "@/src/components/SegmentChip";
 
 import { getOrCreateInstallId } from "@/src/lib/installId";
 
@@ -159,9 +159,7 @@ export default function DirectionSearchScreen() {
                 {formatWon(item.summary.totalFare)}
               </Text>
               <View style={styles.chipsWrap}>
-                {item.segments?.map((seg, i) => (
-                  <SegmentChip key={`${index}-${i}`} seg={seg} />
-                ))}
+                <SegmentTimeline segments={item.segments ?? []} />
               </View>
             </Pressable>
           );

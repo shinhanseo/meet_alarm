@@ -8,7 +8,7 @@ import { THEME, type } from "@/src/styles/theme";
 import { Pressable, Text, View } from "react-native";
 
 import { RouteBar } from "@/src/components/RouteBar";
-import { SegmentChip } from "@/src/components/SegmentChip";
+import { SegmentTimeline } from "@/src/components/SegmentChip";
 
 import { API_BASE_URL } from "@/src/config/env";
 import axios from "axios";
@@ -151,11 +151,7 @@ export default function AppointmentCard({
 
       {isOpen && !!segments.length && (
         <View style={styles.expandArea}>
-          <View style={{ gap: 10 }}>
-            {segments.map((seg, i) => (
-              <SegmentChip key={`seg-${item.key}-${i}`} seg={seg} />
-            ))}
-          </View>
+          <SegmentTimeline segments={segments} />
         </View>
       )}
     </View>

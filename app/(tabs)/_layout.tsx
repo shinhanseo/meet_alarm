@@ -1,6 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Welcome } from "@/src/components/ui/Welcome";
-import { Image, View } from "react-native";
+import { View } from "react-native";
 import { THEME } from "@/src/styles/theme";
 import { Tabs, useRouter } from "expo-router";
 import React, { useEffect, useState } from "react";
@@ -39,16 +39,7 @@ export default function TabLayout() {
     return () => sub.remove();
   }, [router]);
 
-  if (showWelcome === null)
-    return (
-      <View style={{ flex: 1, backgroundColor: THEME.room }}>
-        <Image
-          source={require("../../assets/scenes/splash.png")}
-          resizeMode="contain"
-          style={{ width: "100%", height: "100%" }}
-        />
-      </View>
-    );
+  if (showWelcome === null) return <View style={{ flex: 1, backgroundColor: THEME.room }} />;
   if (showWelcome) return <Welcome finish={finish} />;
   return (
     <Tabs screenOptions={{ headerShown: false }} tabBar={(props) => <TabBar {...props} />}>

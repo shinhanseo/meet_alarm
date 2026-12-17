@@ -31,7 +31,7 @@ export const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: THEME.border,
     borderRadius: 16,
-    padding: 14,
+    padding: 16,
     backgroundColor: "#fff",
   },
   cardActive: { borderColor: THEME.action, backgroundColor: THEME.card },
@@ -47,7 +47,7 @@ export const styles = StyleSheet.create({
 
   cardMeta: { marginTop: 6, fontSize: 13, color: THEME.muted },
 
-  chipsWrap: { flexDirection: "column", gap: 8, marginTop: 12 },
+  chipsWrap: { borderTopWidth: 1, borderTopColor: THEME.border, paddingTop: 16, marginTop: 14 },
 
   bottomBar: {
     position: "absolute",

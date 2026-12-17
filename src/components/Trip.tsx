@@ -5,7 +5,7 @@ import { THEME, type } from "@/src/styles/theme";
 import { Route } from "@/src/types";
 import { transitColor, transitLabel, duration } from "@/src/styles/transit";
 import { Sheet } from "./ui/Sheet";
-import { SegmentChip } from "./SegmentChip";
+import { SegmentTimeline } from "./SegmentChip";
 import { calculateDepartureAt } from "@/src/utils/calculateDepartureAt";
 import { DEPARTURE_CONSTANTS } from "@/src/constants";
 
@@ -16,11 +16,7 @@ export function departure(date: string | null, time: string | null, route: Route
 }
 export function RouteDetails({ route }: { route: Route }) {
   return (
-    <View style={{ gap: 10 }}>
-      {route.segments.map((seg, i) => (
-        <SegmentChip key={i} seg={seg} />
-      ))}
-    </View>
+    <SegmentTimeline segments={route.segments} />
   );
 }
 export function Trip({

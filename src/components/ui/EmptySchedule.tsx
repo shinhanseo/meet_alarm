@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Image, ImageBackground, Pressable, StyleSheet, Text, View } from "react-native";
+import { Image } from "expo-image";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
@@ -49,21 +50,23 @@ export function EmptySchedule({ list = false }: { list?: boolean }) {
           <Image
             source={require("../../../assets/scenes/calendar.png")}
             style={{ width: "100%", height: "100%" }}
-            resizeMode="stretch"
+            contentFit="cover"
           />
         </View>
       ) : (
-        <ImageBackground
-          source={require("../../../assets/home/14.jpg")}
-          imageStyle={{ top: -38, height: undefined, bottom: 0 }}
-          style={[s.scene, { aspectRatio: 1.57 }]}
-          resizeMode="stretch"
-        >
+        <View style={[s.scene, { aspectRatio: 1.57 }]}>
+          <Image
+            source={require("../../../assets/home/14.jpg")}
+            recyclingKey="empty-home"
+            contentFit="cover"
+            contentPosition="bottom"
+            style={StyleSheet.absoluteFill}
+          />
           <View style={{ padding: 24 }}>
             <Text style={type.caption}>오늘의 일정</Text>
             <Text style={[type.hero, s.ink, { marginTop: 8 }]}>아직 약속이{"\n"}없어요</Text>
           </View>
-        </ImageBackground>
+        </View>
       )}
       <View style={s.copy}>
         <Text style={[type.title, s.ink]}>
@@ -140,7 +143,7 @@ const s = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
   },
-  scene: { width: "100%", aspectRatio: 1.58 },
+  scene: { width: "100%", aspectRatio: 1.67, overflow: "hidden", backgroundColor: THEME.room },
 
   copy: { padding: space.xl, paddingTop: space.section },
   body: { marginTop: space.md, marginBottom: space.xl, color: THEME.muted },
