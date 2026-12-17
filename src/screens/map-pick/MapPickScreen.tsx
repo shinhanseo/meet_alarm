@@ -1,4 +1,5 @@
-import { View, Pressable, Text, StyleSheet, ActivityIndicator } from "react-native";
+import { THEME } from "@/src/styles/theme";
+import { View, Pressable, Text, ActivityIndicator } from "react-native";
 import MapView, { Region } from "react-native-maps";
 import * as Location from "expo-location";
 import { useState, useEffect, useRef } from "react";
@@ -41,11 +42,7 @@ export default function MapPickScreen() {
 
   const requestSeq = useRef(0);
 
-  const actionText = isHouse
-    ? "우리집 등록"
-    : mode === "origin"
-      ? "출발지로 설정"
-      : "목적지로 설정";
+  const actionText = isHouse ? "우리집 등록" : mode === "origin" ? "출발지로 설정" : "목적지로 설정";
 
   const hasResolvedText = !!(buildingName || name || address);
 
@@ -70,7 +67,7 @@ export default function MapPickScreen() {
         timeout: 10_000,
         headers: {
           "x-install-id": installId,
-        }
+        },
       });
 
       if (seq !== requestSeq.current) return;
@@ -82,7 +79,7 @@ export default function MapPickScreen() {
       setAddress(addr);
       setName(placeName);
       setBuildingName(bname);
-    } catch (e) {
+    } catch {
       if (seq !== requestSeq.current) return;
       setAddrError("주소를 불러오지 못했어요");
       setAddress("");
@@ -164,7 +161,7 @@ export default function MapPickScreen() {
       />
 
       <View style={styles.centerPin} pointerEvents="none">
-        <Ionicons name="location-sharp" size={36} color="#F97316" />
+        <Ionicons name="location-sharp" size={36} color={THEME.action} />
       </View>
 
       <Pressable style={styles.backBtn} onPress={() => router.back()}>
@@ -173,7 +170,13 @@ export default function MapPickScreen() {
 
       <View style={styles.bottomContainer} pointerEvents="box-none">
         <View style={styles.coordBox} pointerEvents="none">
-          <Text>{displayLocationText}</Text>
+          <Text style={{ color: THEME.muted, marginBottom: 8 }}>선택한 위치</Text>
+          <Text style={{ fontSize: 19, fontWeight: "700", color: THEME.text }}>
+            {displayLocationText}
+          </Text>
+          {!!address && address !== displayLocationText && (
+            <Text style={{ color: THEME.muted, marginTop: 8 }}>{address}</Text>
+          )}
           {!!addrError && <Text style={{ marginTop: 6 }}>{addrError}</Text>}
         </View>
 

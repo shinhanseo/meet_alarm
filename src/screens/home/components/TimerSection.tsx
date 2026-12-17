@@ -1,8 +1,7 @@
-import { View, Text, Image as RNImage, ImageSourcePropType } from "react-native";
+import { ImageBackground, View, Text, Image as RNImage, ImageSourcePropType } from "react-native";
 import { useEffect, useState } from "react";
 import { TIMER_STAGES } from "@/src/constants";
-import { styles } from "../styles";
-import { THEME } from "../../../styles/theme";
+import { type, THEME } from "@/src/styles/theme";
 
 type Props = {
   readyToShowResult: boolean;
@@ -57,11 +56,10 @@ export default function TimerSection({
 }: Props) {
   const stage = getStage(seconds);
 
-  const dayPrefix =
-    readyToShowResult && departureAtISO ? `${departDayLabel(departureAtISO)} ` : "";
+  const dayPrefix = readyToShowResult && departureAtISO ? `${departDayLabel(departureAtISO)} ` : "";
 
   const [bearSource, setBearSource] = useState<ImageSourcePropType>(
-    require("../../../../assets/bears/bear_sleep.png")
+    require("../../../../assets/bears/bear_sleep.png"),
   );
 
   useEffect(() => {
@@ -70,9 +68,9 @@ export default function TimerSection({
     if (stage === 0) {
       pool = isCameraVerified
         ? [
-          require("../../../../assets/bears/bear_busback.png"),
-          require("../../../../assets/bears/bear_bus.png"),
-        ]
+            require("../../../../assets/bears/bear_busback.png"),
+            require("../../../../assets/bears/bear_bus.png"),
+          ]
         : [require("../../../../assets/bears/bear_camera.png")];
     } else if (stage === 1) {
       pool = [require("../../../../assets/bears/bear_go3.png")];
@@ -103,61 +101,46 @@ export default function TimerSection({
     setBearSource(pool[Math.floor(Math.random() * pool.length)]);
   }, [stage, isCameraVerified]);
 
+  if (!readyToShowResult || !isConfirmed) return null;
   return (
-    <View style={styles.timerCard}>
-      <Text style={styles.sectionLabel}>출발 추천 시간</Text>
-
-      {readyToShowResult && isConfirmed ? (
-        <>
-          <View style={styles.departRow}>
-            <Text style={styles.departTime}>
-              {dayPrefix}
-              {departTimeText}
-            </Text>
-
-            <View
-              style={[
-                styles.badge,
-                seconds <= TIMER_STAGES.VERY_URGENT && {
-                  backgroundColor: THEME.dangerSoft,
-                  borderColor: "#FECACA",
-                },
-              ]}
-            >
-              <Text style={[styles.badgeText, seconds <= TIMER_STAGES.VERY_URGENT && styles.badgeDanger]}>
-                {seconds <= 0
-                  ? "지금 출발하세요!"
-                  : seconds <= TIMER_STAGES.VERY_URGENT
-                    ? "늦지 않게 서두르세요!"
-                    : seconds <= TIMER_STAGES.PREPARE
-                      ? "이제 소지품을 챙겨보세요!"
-                      : seconds <= TIMER_STAGES.DRESS
-                        ? "옷을 입어볼까요?"
-                        : seconds <= TIMER_STAGES.SHOWER
-                          ? "이제 씻어볼까요?"
-                          : "아직은 마음 놓으셔도 돼요"}
-              </Text>
-            </View>
-          </View>
-
-          <View style={styles.countdownBox}>
-            <Text style={[styles.countdownText, seconds <= TIMER_STAGES.VERY_URGENT && styles.countdownDanger]}>
-              {timerText}
-            </Text>
-            <Text style={styles.countdownSub}>출발까지 남은 시간</Text>
-
-            <RNImage source={bearSource} style={styles.timerBear} resizeMode="contain" />
-          </View>
-
-          <Text style={[styles.ghostBtnText, { fontWeight: "600", fontSize: 12 }]}>
-            도착 10분 전 기준으로 안내해요
-          </Text>
-        </>
-      ) : (
-        <View style={styles.hintBox}>
-          <Text style={styles.hintText}>약속을 저장하면 출발 추천 시간과 타이머가 보여요.</Text>
-        </View>
-      )}
+    <View style={{ backgroundColor: THEME.room, borderRadius: 20, overflow: "hidden" }}>
+      <View style={{ paddingHorizontal: 20, paddingTop: 18 }}>
+        <Text style={[type.button, { color: THEME.text }]}>
+          {dayPrefix}
+          {departTimeText} 출발
+        </Text>
+        <Text
+          style={[
+            type.hero,
+            {
+              fontSize: 34,
+              lineHeight: 46,
+              fontVariant: ["tabular-nums"],
+              color: seconds <= TIMER_STAGES.VERY_URGENT ? THEME.danger : THEME.text,
+            },
+          ]}
+        >
+          {seconds > 0 ? timerText : "지금 출발하세요"}
+        </Text>
+        <Text style={[type.caption, { color: THEME.muted }]}>
+          {seconds > 0 ? "출발까지 남은 시간 · " : ""}도착 10분 전 기준
+        </Text>
+      </View>
+      <ImageBackground
+        source={
+          stage <= 2
+            ? require("../../../../assets/scenes/river.png")
+            : require("../../../../assets/scenes/window.png")
+        }
+        resizeMode="stretch"
+        style={{ width: "100%", aspectRatio: 1.85 }}
+      >
+        <RNImage
+          source={bearSource}
+          resizeMode="contain"
+          style={{ position: "absolute", right: "5%", bottom: "6%", height: "78%", width: "47%" }}
+        />
+      </ImageBackground>
     </View>
   );
 }

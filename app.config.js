@@ -1,7 +1,7 @@
 // app.config.js
 export default {
   expo: {
-    name: "지금이니",
+    name: "출발했곰",
     slug: "meet-alarm",
     version: "1.0.0",
     orientation: "portrait",
@@ -12,7 +12,7 @@ export default {
 
     ios: {
       bundleIdentifier: "com.imkara1.meetalarm",
-      bundleName: "지금이니",
+      bundleName: "출발했곰",
       supportsTablet: false,
       buildNumber: "3",
       icon: "./assets/bears/right_now_icon.png",
@@ -49,12 +49,12 @@ export default {
       [
         "expo-splash-screen",
         {
-          image: "./assets/images/splash-icon.png",
-          imageWidth: 200,
+          image: "./assets/scenes/splash.png",
+          imageWidth: 340,
           resizeMode: "contain",
-          backgroundColor: "#ffffff",
+          backgroundColor: "#FCF8F1",
           dark: {
-            backgroundColor: "#000000",
+            backgroundColor: "#FCF8F1",
           },
         },
       ],

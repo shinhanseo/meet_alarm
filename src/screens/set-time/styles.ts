@@ -19,7 +19,7 @@ export const styles = StyleSheet.create({
 
   iosTimeWrapper: {
     width: "100%",
-    backgroundColor: THEME.orangeSoft,
+    backgroundColor: THEME.subtle,
     borderRadius: 20,
     paddingVertical: 10,
     paddingHorizontal: 10,
@@ -38,7 +38,7 @@ export const styles = StyleSheet.create({
 
   timeRow: {
     width: "100%",
-    backgroundColor: THEME.orange,
+    backgroundColor: THEME.action,
     borderRadius: 16,
     paddingVertical: 16,
     paddingHorizontal: 16,
@@ -75,13 +75,13 @@ export const styles = StyleSheet.create({
     marginTop: 40,
     width: "100%",
     height: 52,
-    backgroundColor: THEME.orange,
+    backgroundColor: THEME.action,
     borderRadius: 16,
     alignItems: "center",
     justifyContent: "center",
 
     borderWidth: 1,
-    borderColor: THEME.orangeBorder,
+    borderColor: THEME.border,
 
     elevation: 4,
     shadowColor: "#000",

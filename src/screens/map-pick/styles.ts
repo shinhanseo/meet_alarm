@@ -32,22 +32,22 @@ export const styles = StyleSheet.create({
     position: "absolute",
     left: 16,
     right: 16,
-    bottom: 24,
+    bottom: 36,backgroundColor:THEME.card,padding:16,borderRadius:24,
   },
 
   coordBox: {
-    padding: 14,
+    padding: 6,
     borderRadius: 18,
     backgroundColor: "#fff",
-    borderWidth: 1,
-    borderColor: "#E5E7EB",
+    borderWidth: 0,
+    borderColor: THEME.border,
   },
 
   confirmBtn: {
     marginTop: 10,
     height: 54,
     borderRadius: 18,
-    backgroundColor: "#FFF7ED",
+    backgroundColor: THEME.action,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -55,6 +55,6 @@ export const styles = StyleSheet.create({
   confirmText: {
     fontSize: 16,
     fontWeight: "900",
-    color: "#111827",
+    color: THEME.onAction,
   },
 });

@@ -18,7 +18,7 @@ export const styles = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 12,
     borderRadius: 12,
-    backgroundColor: THEME.orange,
+    backgroundColor: THEME.action,
   },
   headerBtnText: { color: "#fff", fontWeight: "900", fontSize: 13 },
 
@@ -45,7 +45,7 @@ export const styles = StyleSheet.create({
     borderRadius: 18,
     padding: 16,
     borderWidth: 1,
-    borderColor: THEME.orangeBorder,
+    borderColor: THEME.border,
     gap: 10,
     elevation: 4,
     shadowColor: "#000",
@@ -55,7 +55,7 @@ export const styles = StyleSheet.create({
   },
   placeRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   placeText: { flex: 1, fontSize: 16, fontWeight: "900", color: THEME.text },
-  arrow: { fontSize: 16, fontWeight: "900", color: THEME.orange },
+  arrow: { fontSize: 16, fontWeight: "900", color: THEME.action },
   meetingMeta: { fontSize: 12, fontWeight: "800", color: THEME.muted },
 
   meetingActions: {
@@ -69,19 +69,19 @@ export const styles = StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: 12,
     borderRadius: 14,
-    backgroundColor: THEME.orangeSoft,
+    backgroundColor: THEME.subtle,
     borderWidth: 1,
-    borderColor: THEME.orangeBorder,
+    borderColor: THEME.border,
     flex: 1,
     alignItems: "center",
   },
-  ghostBtnText: { fontSize: 13, fontWeight: "900", color: THEME.orangeDark },
+  ghostBtnText: { fontSize: 13, fontWeight: "900", color: THEME.text },
 
   primaryBtn: {
     paddingVertical: 14,
     paddingHorizontal: 14,
     borderRadius: 14,
-    backgroundColor: THEME.orange,
+    backgroundColor: THEME.action,
     alignItems: "center",
   },
   primaryBtnText: { fontSize: 14, fontWeight: "900", color: "#fff" },
@@ -90,7 +90,7 @@ export const styles = StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: 12,
     borderRadius: 14,
-    backgroundColor: THEME.orange,
+    backgroundColor: THEME.action,
     flex: 1,
     alignItems: "center",
   },
@@ -101,7 +101,7 @@ export const styles = StyleSheet.create({
     borderRadius: 18,
     padding: 16,
     borderWidth: 1,
-    borderColor: THEME.orangeBorder,
+    borderColor: THEME.border,
     gap: 12,
     elevation: 4,
     shadowColor: "#000",
@@ -121,22 +121,22 @@ export const styles = StyleSheet.create({
     paddingVertical: 6,
     paddingHorizontal: 10,
     borderRadius: 999,
-    backgroundColor: THEME.orangeSoft,
+    backgroundColor: THEME.subtle,
     borderWidth: 1,
-    borderColor: THEME.orangeBorder,
+    borderColor: THEME.border,
   },
-  badgeText: { fontSize: 12, fontWeight: "900", color: THEME.orangeDark },
+  badgeText: { fontSize: 12, fontWeight: "900", color: THEME.text },
   badgeDanger: { color: THEME.danger },
 
   countdownBox: {
     position: "relative",
-    backgroundColor: THEME.orangeSoft,
+    backgroundColor: THEME.subtle,
     borderRadius: 16,
     paddingVertical: 16,
     alignItems: "center",
     gap: 6,
     borderWidth: 1,
-    borderColor: THEME.orangeBorder,
+    borderColor: THEME.border,
   },
   countdownText: { fontSize: 32, fontWeight: "900", color: "#000" },
   countdownDanger: { color: THEME.danger },
@@ -161,7 +161,7 @@ export const styles = StyleSheet.create({
     borderRadius: 18,
     padding: 16,
     borderWidth: 1,
-    borderColor: THEME.orangeBorder,
+    borderColor: THEME.border,
     elevation: 4,
     shadowColor: "#000",
     shadowOpacity: 0.08,
@@ -175,7 +175,7 @@ export const styles = StyleSheet.create({
   },
   routeTitle: { fontSize: 14, fontWeight: "900", color: THEME.text },
   routeLinkBtn: { paddingVertical: 6, paddingHorizontal: 8 },
-  routeLinkText: { fontSize: 12, fontWeight: "900", color: THEME.orangeDark },
+  routeLinkText: { fontSize: 12, fontWeight: "900", color: THEME.text },
   routeMeta: { fontSize: 12, color: THEME.muted, fontWeight: "700" },
 
   // -------------------------
@@ -210,11 +210,11 @@ export const styles = StyleSheet.create({
 
   dateSegment: {
     flexDirection: "row",
-    backgroundColor: THEME.orangeSoft,
+    backgroundColor: THEME.subtle,
     borderRadius: 14,
     padding: 3,
     borderWidth: 1,
-    borderColor: THEME.orangeBorder,
+    borderColor: THEME.border,
   },
 
   dateSegmentBtn: {
@@ -224,13 +224,13 @@ export const styles = StyleSheet.create({
   },
 
   dateSegmentBtnActive: {
-    backgroundColor: THEME.orange,
+    backgroundColor: THEME.action,
   },
 
   dateSegmentText: {
     fontSize: 13,
     fontWeight: "900",
-    color: THEME.orangeDark,
+    color: THEME.text,
   },
 
   dateSegmentTextActive: {
@@ -243,12 +243,12 @@ export const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: THEME.card,
     borderWidth: 1,
-    borderColor: THEME.orangeBorder,
+    borderColor: THEME.border,
   },
   resetTextTop: {
     fontSize: 13,
     fontWeight: "900",
-    color: THEME.orangeDark,
+    color: THEME.text,
   },
 
   sectionRow: {
@@ -264,8 +264,8 @@ export const styles = StyleSheet.create({
     paddingVertical: 4,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: "#FED7AA",
-    backgroundColor: "#FFF7ED",
+    borderColor: THEME.border,
+    backgroundColor: THEME.subtle,
   },
 
   titlePillText: {
@@ -291,7 +291,7 @@ export const styles = StyleSheet.create({
     borderRadius: 18,
     backgroundColor: THEME.card,
     borderWidth: 1,
-    borderColor: THEME.orangeBorder,
+    borderColor: THEME.border,
     elevation: 4,
     shadowColor: "#000",
     shadowOpacity: 0.08,
@@ -322,18 +322,18 @@ export const styles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: "#F1D3B5",
+    borderColor: THEME.border,
     backgroundColor: "#ffffff",
     fontSize: 12,
     fontWeight: "800",
-    color: "#F97316",
+    color: THEME.action,
   },
 
   cameraSubText: {
     marginTop: 10,
     fontSize: 12,
     fontWeight: "700",
-    color: "#F97316",
+    color: THEME.action,
   },
 
   cameraCtaBtn: {
@@ -342,7 +342,7 @@ export const styles = StyleSheet.create({
     borderRadius: 14,
     justifyContent: "center",
     alignItems: "center",
-    backgroundColor: "#F97316",
+    backgroundColor: THEME.action,
   },
 
   cameraCtaText: {
@@ -354,7 +354,7 @@ export const styles = StyleSheet.create({
   cameraHint: {
     marginTop: 8,
     fontSize: 11,
-    color: THEME.orange,
+    color: THEME.action,
   },
 
   verifyBadge: {

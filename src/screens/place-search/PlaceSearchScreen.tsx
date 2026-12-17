@@ -1,12 +1,6 @@
+import { THEME } from "@/src/styles/theme";
 import { useEffect, useState } from "react";
-import {
-  View,
-  TextInput,
-  FlatList,
-  Pressable,
-  Text,
-  ActivityIndicator,
-} from "react-native";
+import { View, TextInput, FlatList, Pressable, Text, ActivityIndicator } from "react-native";
 import { useLocalSearchParams, useRouter, Stack } from "expo-router";
 import axios from "axios";
 import { Ionicons } from "@expo/vector-icons";
@@ -19,10 +13,14 @@ import { getOrCreateInstallId } from "@/src/lib/installId";
 
 import { styles } from "./styles";
 
-
 export default function PlaceSearchScreen() {
   const router = useRouter();
-  const { mode, scope, type, editId } = useLocalSearchParams<{ mode: "origin" | "dest"; scope: "draft" | "house"; type: "create" | "update"; editId?: string; }>();
+  const { mode, scope, type, editId } = useLocalSearchParams<{
+    mode: "origin" | "dest";
+    scope: "draft" | "house";
+    type: "create" | "update";
+    editId?: string;
+  }>();
 
   const { setDraftPlace, setMyHouse } = usePlacesStore();
 
@@ -44,8 +42,10 @@ export default function PlaceSearchScreen() {
     return () => clearTimeout(t);
   }, [q]);
 
+  const [failed, setFailed] = useState(false);
   const search = async (query: string) => {
     try {
+      setFailed(false);
       setLoading(true);
       const installId = await getOrCreateInstallId();
 
@@ -54,11 +54,12 @@ export default function PlaceSearchScreen() {
         timeout: API_CONSTANTS.SEARCH_TIMEOUT,
         headers: {
           "x-install-id": installId,
-        }
+        },
       });
 
       setItems(res.data?.places ?? []);
-    } catch (e) {
+    } catch {
+      setFailed(true);
       setItems([]);
     } finally {
       setLoading(false);
@@ -79,7 +80,7 @@ export default function PlaceSearchScreen() {
 
     setDraftPlace(mode, place);
 
-    if (type == "update") {
+    if (type === "update") {
       router.back();
       return;
     }
@@ -100,12 +101,11 @@ export default function PlaceSearchScreen() {
       <Stack.Screen options={{ headerShown: false }} />
       <View style={styles.container}>
         <View style={styles.headerRow}>
+          <Pressable hitSlop={12} accessibilityLabel="뒤로" onPress={() => router.back()}>
+            <Ionicons name="chevron-back" size={24} color={THEME.text} />
+          </Pressable>
           <Text style={styles.header}>
-            {isHouse
-              ? "우리집 등록"
-              : mode === "origin"
-                ? "출발지 검색"
-                : "목적지 검색"}
+            {isHouse ? "우리집 등록" : mode === "origin" ? "출발지 검색" : "목적지 검색"}
           </Text>
 
           <Pressable
@@ -115,14 +115,14 @@ export default function PlaceSearchScreen() {
             accessibilityRole="button"
             accessibilityLabel="지도에서 위치 선택"
           >
-            <Ionicons name="map-outline" size={22} color="#111827" />
+            <Ionicons name="map-outline" size={22} color={THEME.text} />
           </Pressable>
         </View>
 
         <TextInput
           value={q}
           onChangeText={setQ}
-          placeholder="장소명 또는 주소로 검색해보세요!"
+          placeholder="장소명 또는 주소 검색"
           style={styles.input}
           autoFocus
         />
@@ -144,10 +144,14 @@ export default function PlaceSearchScreen() {
               </Pressable>
             )}
             ListEmptyComponent={
-              q.trim() ? (
+              failed && q.trim() ? (
+                <Pressable onPress={() => search(q.trim())}>
+                  <Text style={styles.empty}>검색에 실패했어요. 다시 시도하기</Text>
+                </Pressable>
+              ) : q.trim() ? (
                 <Text style={styles.empty}>검색 결과가 없어요.</Text>
               ) : (
-                <Text style={styles.empty}>장소명 또는 주소로 검색해보세요!</Text>
+                <Text style={styles.empty}>장소명 또는 주소 검색</Text>
               )
             }
           />
@@ -156,4 +160,3 @@ export default function PlaceSearchScreen() {
     </>
   );
 }
-

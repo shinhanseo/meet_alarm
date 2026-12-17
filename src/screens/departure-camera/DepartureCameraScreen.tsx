@@ -1,5 +1,6 @@
+import { Ionicons } from "@expo/vector-icons";
+import { Image, View, Text, Alert, Pressable, ActivityIndicator, Linking } from "react-native";
 import React, { useMemo, useRef, useState } from "react";
-import { View, Text, Alert, Pressable, ActivityIndicator, Linking } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { CameraView, useCameraPermissions, CameraType } from "expo-camera";
 import * as Location from "expo-location";
@@ -24,9 +25,17 @@ export default function DepartureCameraScreen() {
   const [facing, setFacing] = useState<CameraType>("back");
 
   const { setCameraVerified, cancelVerifyNag } = usePlacesStore();
-  const appt = usePlacesStore((s) =>
-    s.appointments?.find((a: Appointment) => a.id === appId)
-  );
+  const appt = usePlacesStore((s) => s.appointments?.find((a: Appointment) => a.id === appId));
+
+  const departureAt = useMemo(() => {
+    if (!appt?.meetingDate || !appt?.meetingTime || !appt?.selectedRoute) return null;
+    return calculateDepartureAt(
+      appt.meetingDate,
+      appt.meetingTime,
+      appt.selectedRoute,
+      DEPARTURE_CONSTANTS.BUFFER_MINUTES,
+    );
+  }, [appt?.meetingDate, appt?.meetingTime, appt?.selectedRoute]);
 
   if (!appId || !appt) {
     return (
@@ -44,24 +53,13 @@ export default function DepartureCameraScreen() {
   if (!origin || origin.lat == null || origin.lng == null) {
     return (
       <View style={styles.center}>
-        <Text style={styles.centerText}>출발지(originPlace)가 없어서 인증을 할 수 없어요.</Text>
+        <Text style={styles.centerText}>출발지가 없어서 인증을 할 수 없어요.</Text>
         <Pressable style={styles.primaryBtn} onPress={() => router.back()}>
           <Text style={styles.btnText}>뒤로가기</Text>
         </Pressable>
       </View>
     );
   }
-
-
-  const departureAt = useMemo(() => {
-    if (!appt?.meetingDate || !appt?.meetingTime || !appt?.selectedRoute) return null;
-    return calculateDepartureAt(
-      appt.meetingDate,
-      appt.meetingTime,
-      appt.selectedRoute,
-      DEPARTURE_CONSTANTS.BUFFER_MINUTES
-    );
-  }, [appt?.meetingDate, appt?.meetingTime, appt?.selectedRoute]);
 
   if (!departureAt) {
     return (
@@ -79,6 +77,11 @@ export default function DepartureCameraScreen() {
   if (!permission.granted) {
     return (
       <View style={styles.center}>
+        <Image
+          source={require("../../../assets/bears/bear_camera.png")}
+          resizeMode="contain"
+          style={{ width: 135, height: 155, marginBottom: 24 }}
+        />
         <Text style={[styles.centerText, { textAlign: "center" }]}>
           신발 사진 인증을 위해 카메라 권한이 필요해요.
         </Text>
@@ -87,26 +90,22 @@ export default function DepartureCameraScreen() {
           style={styles.primaryBtn}
           onPress={() => {
             if (permission.canAskAgain === false) {
-              Alert.alert(
-                "권한 필요",
-                "설정에서 카메라 권한을 허용해 주세요.",
-                [
-                  { text: "취소", style: "cancel" },
-                  { text: "설정 열기", onPress: () => Linking.openSettings() },
-                ]
-              );
+              Alert.alert("권한 필요", "설정에서 카메라 권한을 허용해 주세요.", [
+                { text: "취소", style: "cancel" },
+                { text: "설정 열기", onPress: () => Linking.openSettings() },
+              ]);
               return;
             }
             requestPermission();
           }}
         >
-          <Text style={styles.btnTextBlack}>권한 허용</Text>
+          <Text style={styles.btnText}>카메라 허용하기</Text>
         </Pressable>
         <Pressable style={[styles.primaryBtn, styles.secondaryBtn]} onPress={() => router.back()}>
           <Text style={styles.btnTextBlack}>다음에 할래요</Text>
         </Pressable>
       </View>
-    )
+    );
   }
 
   const onPressTake = async () => {
@@ -136,7 +135,7 @@ export default function DepartureCameraScreen() {
           "신발이 잘 안 보여요",
           p.confidence < PHOTO_CONSTANTS.MIN_CONFIDENCE
             ? "판정이 애매해요. 신발이 프레임 중앙에 오게 다시 찍어주세요."
-            : "신발이 보이도록 다시 찍어주세요!"
+            : "신발이 보이도록 다시 찍어주세요!",
         );
         return;
       }
@@ -167,12 +166,9 @@ export default function DepartureCameraScreen() {
         setCameraVerified(appId, true);
         await cancelVerifyNag(appId);
 
-        Alert.alert(
-          "인증 완료!",
-          `나갈준비가 다 되셨군요!`,
-          [{ text: "확인", onPress: () => router.back() }]
-        );
-
+        Alert.alert("인증 완료!", `나갈준비가 다 되셨군요!`, [
+          { text: "확인", onPress: () => router.back() },
+        ]);
       } else {
         const msg =
           verdict.reason === "too_far"
@@ -185,7 +181,6 @@ export default function DepartureCameraScreen() {
 
         Alert.alert("인증 실패", msg);
       }
-
     } catch (e) {
       console.error(e);
       Alert.alert("오류", "처리 중 문제가 생겼어요");
@@ -193,7 +188,7 @@ export default function DepartureCameraScreen() {
       setIsTaking(false);
       if (capturedUri) await deleteCapturedPhotoSafely(capturedUri);
     }
-  }
+  };
 
   return (
     <View style={styles.container}>
@@ -202,21 +197,31 @@ export default function DepartureCameraScreen() {
       {/* 오버레이 */}
       <View pointerEvents="none" style={styles.overlayWrap}>
         <View style={styles.shoeFrame} />
-        <Text style={styles.overlayText}>프레임 안에 신발을 들어오게 해주세요!</Text>
+        <Text style={styles.overlayText}>신발을 신은 발을 프레임 안에 맞춰주세요</Text>
       </View>
 
       {/* 하단 버튼 */}
       <View style={styles.bottomBar}>
         <View style={styles.actionsRow}>
           <Pressable
+            accessibilityLabel="카메라 전환"
             style={[styles.actionBtn, styles.actionBtnDim]}
             onPress={() => setFacing((c) => (c === "back" ? "front" : "back"))}
           >
-            <Text style={styles.btnText}>카메라 전환</Text>
+            <Ionicons name="camera-reverse-outline" color="white" size={28} />
           </Pressable>
 
-          <Pressable style={styles.actionBtn} onPress={onPressTake}>
-            {isTaking ? <ActivityIndicator /> : <Text style={styles.btnText}>촬영</Text>}
+          <Pressable
+            accessibilityLabel="촬영"
+            disabled={isTaking}
+            style={styles.shutter}
+            onPress={onPressTake}
+          >
+            {isTaking ? (
+              <ActivityIndicator />
+            ) : (
+              <View style={{ width: 60, height: 60, borderRadius: 30, backgroundColor: "white" }} />
+            )}
           </Pressable>
 
           <Pressable style={[styles.actionBtn, styles.actionBtnDim]} onPress={() => router.back()}>
@@ -227,4 +232,3 @@ export default function DepartureCameraScreen() {
     </View>
   );
 }
-

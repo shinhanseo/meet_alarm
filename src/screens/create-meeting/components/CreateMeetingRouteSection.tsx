@@ -17,7 +17,7 @@ export function CreateMeetingRouteSection(props: Props) {
   return (
     <View style={styles.routeCard}>
       <View style={styles.routeHeader}>
-        <MaterialIcons name="directions" size={20} color={THEME.orange} />
+        <MaterialIcons name="directions" size={20} color={THEME.action} />
         <Text style={styles.routeTitle}>경로 선택</Text>
       </View>
 

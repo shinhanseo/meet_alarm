@@ -12,16 +12,14 @@ export function HeaderBar({ title }: { title: string }) {
         <Text style={styles.headerTitle} numberOfLines={1}>
           {title}
         </Text>
-        <MaterialIcons
-          name="alarm"
-          size={26}
-          color={THEME.orange}
-          style={{ marginLeft: 6 }}
-        />
       </View>
 
-      <Pressable style={{ padding: 6 }} onPress={() => router.push("/setting")}>
-        <MaterialIcons name="settings" size={26} color={THEME.orange} />
+      <Pressable
+        accessibilityLabel="설정"
+        style={{ padding: 6 }}
+        onPress={() => router.push("/setting")}
+      >
+        <MaterialIcons name="tune" size={26} color={THEME.action} />
       </Pressable>
     </View>
   );

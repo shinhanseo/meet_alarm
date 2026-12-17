@@ -1,12 +1,13 @@
+import { EmptySchedule } from "@/src/components/ui/EmptySchedule";
 import { useEffect, useMemo, useState } from "react";
-import { View, ScrollView, Alert, Pressable, Text } from "react-native";
+import { View, ScrollView, Alert } from "react-native";
 import { useRouter } from "expo-router";
 import axios from "axios";
 
 import { API_BASE_URL } from "@/src/config/env";
 import { usePlacesStore } from "@/src/store/usePlacesStore";
 import { calculateDepartureAt } from "@/src/utils/calculateDepartureAt";
-import { DEPARTURE_CONSTANTS, API_CONSTANTS, TIMER_STAGES } from "@/src/constants";
+import { DEPARTURE_CONSTANTS, API_CONSTANTS } from "@/src/constants";
 import { Appointment } from "@/src/types";
 import { styles } from "./styles";
 import { useNetworkStore } from "@/src/store/useNetworkStore";
@@ -43,7 +44,8 @@ function pickNearestFuture(appointments: Appointment[] = []) {
 
   const future = (appointments ?? [])
     .map((a) => {
-      const meetingAt = a.meetingDate && a.meetingTime ? buildMeetingAt(a.meetingDate, a.meetingTime) : null;
+      const meetingAt =
+        a.meetingDate && a.meetingTime ? buildMeetingAt(a.meetingDate, a.meetingTime) : null;
       const ms = meetingAt ? meetingAt.getTime() : null;
       return { app: a, meetingAt, ms };
     })
@@ -99,7 +101,7 @@ export default function HomeScreen() {
     update();
     const id = setInterval(update, 1000);
     return () => clearInterval(id);
-  }, [departureAt?.getTime()]);
+  }, [departureAt]);
 
   const timerText = useMemo(() => {
     const hh = Math.floor(seconds / 3600);
@@ -117,7 +119,7 @@ export default function HomeScreen() {
       minute: "2-digit",
       hour12: false,
     });
-  }, [departureAt?.getTime()]);
+  }, [departureAt]);
 
   const readyToShowResult = !!(
     app &&
@@ -157,12 +159,11 @@ export default function HomeScreen() {
 
         if (cancelled) return;
         setDestWeather(res.data.weather ?? null);
-      } catch (e) {
+      } catch {
         if (cancelled) return;
         setWeatherError("날씨 정보를 불러오지 못했어요.");
       } finally {
-        if (cancelled) return;
-        setWeatherLoading(false);
+        if (!cancelled) setWeatherLoading(false);
       }
     };
 
@@ -170,9 +171,7 @@ export default function HomeScreen() {
     return () => {
       cancelled = true;
     };
-  }, [destPlace?.lat, destPlace?.lng]);
-
-  const cameraDisabled = seconds > TIMER_STAGES.PREPARE;
+  }, [destPlace]);
 
   const goDepartureCamera = () => {
     if (!app?.id) return;
@@ -200,26 +199,9 @@ export default function HomeScreen() {
   // 5) 약속 없음 화면
   if (!app) {
     return (
-      <View style={styles.container}>
-        <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-          <HeaderBar
-          />
-
-          <MeetingSection
-            originPlace={null}
-            destPlace={null}
-            meetingDate={null}
-            meetingTime={null}
-            selectedRoute={null}
-            isConfirmed={false}
-            meetingTitle={""}
-            isCameraVerified={isCameraVerified}
-            onPressCreate={() => router.push("/create-meeting")}
-            onPressEdit={() => router.push("/create-meeting")}
-            onPressSearchRoute={() => router.push("/create-meeting")}
-          />
-        </ScrollView>
-      </View>
+      <ScrollView style={{ backgroundColor: "white" }}>
+        <EmptySchedule />
+      </ScrollView>
     );
   }
 
@@ -227,8 +209,7 @@ export default function HomeScreen() {
   return (
     <View style={styles.container}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <HeaderBar
-        />
+        <HeaderBar />
 
         <TimerSection
           readyToShowResult={readyToShowResult}
@@ -272,10 +253,7 @@ export default function HomeScreen() {
           offline={offline}
         />
 
-        <HomeRouteSection
-          selectedRoute={selectedRoute}
-          isConfirmed={isConfirmed}
-        />
+        <HomeRouteSection selectedRoute={selectedRoute} isConfirmed={isConfirmed} />
 
         <View style={styles.bottomSpacer} />
       </ScrollView>

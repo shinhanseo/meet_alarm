@@ -1,4 +1,9 @@
-import { Alert, Pressable, Text, View } from "react-native";
+import { useState } from "react";
+import { Sheet } from "@/src/components/ui/Sheet";
+import { Action } from "@/src/components/ui/Action";
+import { Ionicons } from "@expo/vector-icons";
+import { THEME, type } from "@/src/styles/theme";
+import { Pressable, Text, View } from "react-native";
 
 import { RouteBar } from "@/src/components/RouteBar";
 import { SegmentChip } from "@/src/components/SegmentChip";
@@ -38,13 +43,12 @@ export default function AppointmentCard({
   onDeleteLocal,
   onCloseIfOpen,
 }: Props) {
+  const [ask, setAsk] = useState(false);
   const segments = item.segments ?? [];
   const canDelete = !!item.id;
 
   const hasTitle = !!item.meetingTitle;
-  const displayTitle = hasTitle
-    ? item.meetingTitle
-    : `${item.originName} → ${item.destName}`;
+  const displayTitle = hasTitle ? item.meetingTitle : `${item.originName} → ${item.destName}`;
 
   return (
     <View style={styles.cardShell}>
@@ -60,9 +64,7 @@ export default function AppointmentCard({
             </Text>
 
             <View style={styles.ddayPill}>
-              <Text style={styles.ddayText}>
-                {getDday(item.meetingDate, item.meetingTime)}
-              </Text>
+              <Text style={styles.ddayText}>{getDday(item.meetingDate, item.meetingTime)}</Text>
             </View>
           </View>
 
@@ -74,13 +76,14 @@ export default function AppointmentCard({
         </View>
 
         <Pressable
+          accessibilityLabel="약속 수정"
           style={({ pressed }) => [styles.editBtn, pressed && { opacity: 0.75 }]}
           onPress={() => {
             if (!item.id) return;
             onEdit(item.id);
           }}
         >
-          <Text style={styles.editText}>수정</Text>
+          <Ionicons name="pencil-outline" size={18} color={THEME.muted} />
         </Pressable>
         <Pressable
           disabled={!canDelete}
@@ -90,30 +93,42 @@ export default function AppointmentCard({
             !canDelete && { opacity: 0.4 },
             pressed && { opacity: 0.75 },
           ]}
-          onPress={async () => {
-            if (!item.id) return;
-
-            Alert.alert("약속 삭제", "이 약속을 삭제할까요?", [
-              { text: "취소", style: "cancel" },
-              {
-                text: "삭제",
-                style: "destructive",
-                onPress: async () => {
-                  onDeleteLocal(item.id!);
-                  onCloseIfOpen();
-
-                  try {
-                    await axios.delete(`${API_BASE_URL}/api/save/meeting/${item.dbId}`);
-                  } catch (err) {
-                    console.error("db 삭제 실패", err);
-                  }
-                },
-              },
-            ]);
-          }}
+          accessibilityLabel="약속 삭제"
+          onPress={() => setAsk(true)}
         >
-          <Text style={styles.deleteText}>삭제</Text>
+          <Ionicons name="trash-outline" size={18} color={THEME.muted} />
         </Pressable>
+        {ask && (
+          <Sheet title="약속을 삭제할까요?" close={() => setAsk(false)}>
+            <Text style={type.button}>
+              {displayTitle} · {formatDateLabel(item.meetingDate)} {formatTimeHHmm(item.meetingTime)}
+            </Text>
+            <Text style={type.body}>이 약속의 출발 알림도 함께 취소돼요.</Text>
+            <View style={{ flexDirection: "row", gap: 10 }}>
+              <View style={{ flex: 1 }}>
+                <Action tone="secondary" label="취소" onPress={() => setAsk(false)} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Action
+                  tone="danger"
+                  label="삭제"
+                  onPress={async () => {
+                    setAsk(false);
+                    if (!item.id) return;
+                    onDeleteLocal(item.id!);
+                    onCloseIfOpen();
+
+                    try {
+                      await axios.delete(`${API_BASE_URL}/api/save/meeting/${item.dbId}`);
+                    } catch (err) {
+                      console.error("db 삭제 실패", err);
+                    }
+                  }}
+                />
+              </View>
+            </View>
+          </Sheet>
+        )}
       </View>
 
       {!!segments.length && (

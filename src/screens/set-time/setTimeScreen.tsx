@@ -25,7 +25,11 @@ function parseInitialTime(meetingTime: string | null) {
 
 export default function SetTimeScreen() {
   const router = useRouter();
-  const { type, editId } = useLocalSearchParams<{ scope: "draft" | "house"; type: "create" | "update"; editId?: string; }>();
+  const { type } = useLocalSearchParams<{
+    scope: "draft" | "house";
+    type: "create" | "update";
+    editId?: string;
+  }>();
 
   const { draft, setDraftMeetingTime } = usePlacesStore();
   const meetingDate = draft?.meetingDate ?? null;
@@ -100,7 +104,7 @@ export default function SetTimeScreen() {
             Alert.alert(
               "심야 시간에는 대중교통 운행이 제한될 수 있어요.",
               "다른 이동 수단을 고려해 보세요",
-              [{ text: "확인" }]
+              [{ text: "확인" }],
             );
             return;
           }

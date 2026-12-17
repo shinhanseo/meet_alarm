@@ -1,15 +1,16 @@
-import { useMemo, useState } from "react";
-import { FlatList, Text, View, Image, Pressable } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { THEME } from "@/src/styles/theme";
+import { EmptySchedule } from "@/src/components/ui/EmptySchedule";
+import { useEffect, useMemo, useState } from "react";
+import { FlatList, Text, View, ScrollView, Pressable } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 
 import { usePlacesStore } from "@/src/store/usePlacesStore";
 
-import AppointmentCard, {
-  type AppointmentListItem,
-} from "./components/AppointmentCard";
+import AppointmentCard, { type AppointmentListItem } from "./components/AppointmentCard";
 import { styles } from "./styles";
-import { buildMeetingAt } from "./utils";
+import { buildMeetingAt, formatDateLabel } from "./utils";
 
 type RawAppointmentItem = AppointmentListItem & {
   meetingDate: string | null;
@@ -20,17 +21,20 @@ type RawAppointmentItem = AppointmentListItem & {
 export default function AppointmentsListScreen() {
   const { appointments, deleteAppointment } = usePlacesStore();
   const router = useRouter();
+  const { notice } = useLocalSearchParams<{ notice?: string }>();
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => router.setParams({ notice: "" }), 4000);
+    return () => clearTimeout(timer);
+  }, [notice, router]);
   const [openKey, setOpenKey] = useState<string | null>(null);
-  const bearSource = require("../../../assets/bears/bear_boring.png");
   const items = useMemo<AppointmentListItem[]>(() => {
     const now = Date.now();
 
     return (appointments ?? [])
       .map((a: any, idx: number): RawAppointmentItem => {
         const meetingAt =
-          a?.meetingDate && a?.meetingTime
-            ? buildMeetingAt(a.meetingDate, a.meetingTime)
-            : null;
+          a?.meetingDate && a?.meetingTime ? buildMeetingAt(a.meetingDate, a.meetingTime) : null;
 
         const ms = meetingAt ? meetingAt.getTime() : null;
 
@@ -60,10 +64,29 @@ export default function AppointmentsListScreen() {
       .map(({ ms, ...item }) => item);
   }, [appointments]);
 
+  if (!items.length)
+    return (
+      <ScrollView style={{ backgroundColor: "white" }}>
+        <EmptySchedule list />
+      </ScrollView>
+    );
+
   return (
     <SafeAreaView style={styles.container} edges={["top", "left", "right"]}>
-      <View style={styles.header}>
+      <View
+        style={[
+          styles.header,
+          { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+        ]}
+      >
         <Text style={styles.headerTitle}>약속 목록</Text>
+        <Pressable
+          accessibilityLabel="약속 만들기"
+          hitSlop={12}
+          onPress={() => router.push("/create-meeting")}
+        >
+          <Ionicons name="add" size={24} color={THEME.text} />
+        </Pressable>
       </View>
 
       <FlatList
@@ -71,32 +94,52 @@ export default function AppointmentsListScreen() {
         keyExtractor={(item) => item.key}
         contentContainerStyle={styles.listContent}
         ItemSeparatorComponent={() => <View style={{ height: 12 }} />}
-        ListEmptyComponent={
-          <View style={styles.emptyBox}>
-            <Image source={bearSource} style={styles.bear} resizeMode="contain" />
-            <Text style={styles.emptyText}>
-              예정된 약속이 없어요.{"\n"}
-              새로운 약속을 만들어볼까요?
-            </Text>
-
-            <Pressable onPress={() => { router.replace("/create-meeting") }} style={styles.primaryBtn}>
-              <Text style={styles.primaryBtnText}>약속 설정하러 가기</Text>
-            </Pressable>
+        renderItem={({ item, index }) => (
+          <View>
+            {(index === 0 || items[index - 1].meetingDate !== item.meetingDate) && (
+              <Text
+                style={{
+                  fontSize: 16,
+                  color: THEME.text,
+                  fontWeight: "700",
+                  marginTop: index ? 14 : 0,
+                  marginBottom: 12,
+                }}
+              >
+                {formatDateLabel(item.meetingDate)}
+              </Text>
+            )}
+            <AppointmentCard
+              item={item}
+              isOpen={openKey === item.key}
+              onToggleOpen={() => setOpenKey(openKey === item.key ? null : item.key)}
+              onEdit={(id) => {
+                router.push({ pathname: "/update-meeting", params: { id } });
+              }}
+              onDeleteLocal={(id) => deleteAppointment(id)}
+              onCloseIfOpen={() => setOpenKey((prev) => (prev === item.key ? null : prev))}
+            />
           </View>
-        }
-        renderItem={({ item }) => (
-          <AppointmentCard
-            item={item}
-            isOpen={openKey === item.key}
-            onToggleOpen={() => setOpenKey(openKey === item.key ? null : item.key)}
-            onEdit={(id) => {
-              router.push({ pathname: "/update-meeting", params: { id } });
-            }}
-            onDeleteLocal={(id) => deleteAppointment(id)}
-            onCloseIfOpen={() => setOpenKey((prev) => (prev === item.key ? null : prev))}
-          />
         )}
       />
+      {!!notice && (
+        <View
+          pointerEvents="none"
+          style={{
+            position: "absolute",
+            bottom: 16,
+            left: 20,
+            right: 20,
+            padding: 16,
+            backgroundColor: THEME.action,
+            borderRadius: 15,
+          }}
+        >
+          <Text accessibilityLiveRegion="polite" style={{ color: THEME.onAction }}>
+            {notice}
+          </Text>
+        </View>
+      )}
     </SafeAreaView>
   );
 }
