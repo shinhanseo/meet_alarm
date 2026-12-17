@@ -1,3 +1,4 @@
+import { LiveButton } from "@/src/components/LiveDeparture";
 import { useState } from "react";
 import { Image } from "expo-image";
 import { Pressable, StyleSheet, Text, View } from "react-native";
@@ -129,6 +130,7 @@ export function EmptySchedule({ list = false }: { list?: boolean }) {
             )
           }
         />
+        {!list && <LiveButton />}
       </View>
     </View>
   );

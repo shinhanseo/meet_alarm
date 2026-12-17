@@ -17,6 +17,7 @@ export default {
       buildNumber: "3",
       icon: "./assets/bears/right_now_icon.png",
       infoPlist: {
+        NSSupportsLiveActivities: true,
         UIApplicationSceneManifest: {
           UIApplicationSupportsMultipleScenes: false,
           UISceneConfigurations: {
@@ -54,6 +55,7 @@ export default {
 
     plugins: [
       "./plugins/withGomScene",
+      "./plugins/withLive",
       "expo-router",
       [
         "expo-splash-screen",

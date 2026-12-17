@@ -15,8 +15,18 @@ module.exports = (config) => withAppDelegate(config, (mod) => {
 @objc(GomSceneDelegate)
 final class GomSceneDelegate: UIResponder, UIWindowSceneDelegate {
   var window: UIWindow?
+  func scene(_ scene: UIScene, openURLContexts contexts: Set<UIOpenURLContext>) {
+    for context in contexts {
+      if GomLiveBridge.capture(context.url) { continue }
+      if let app = UIApplication.shared.delegate as? AppDelegate {
+        _ = app.application(UIApplication.shared, open: context.url, options: [:])
+      }
+    }
+  }
+
   func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
     guard let scene = scene as? UIWindowScene, let app = UIApplication.shared.delegate as? AppDelegate else { return }
+    _ = GomLiveBridge.capture(connectionOptions.urlContexts.first?.url)
     let win = UIWindow(windowScene: scene)
     window = win
     app.window = win

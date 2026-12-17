@@ -1,3 +1,4 @@
+import { LiveButton } from "@/src/components/LiveDeparture";
 import { EmptySchedule } from "@/src/components/ui/EmptySchedule";
 import { useEffect, useMemo, useState } from "react";
 import { View, ScrollView, Alert, Text, Pressable } from "react-native";
@@ -246,6 +247,7 @@ export default function HomeScreen() {
               : ""}
           </Text>
         </View>
+        <LiveButton id={isCameraVerified ? undefined : app.id} seconds={seconds} />
         {selectedRoute && <Trip route={selectedRoute} />}
         {next && (
           <Pressable
