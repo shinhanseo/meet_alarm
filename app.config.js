@@ -17,6 +17,14 @@ export default {
       buildNumber: "3",
       icon: "./assets/bears/right_now_icon.png",
       infoPlist: {
+        UIApplicationSceneManifest: {
+          UIApplicationSupportsMultipleScenes: false,
+          UISceneConfigurations: {
+            UIWindowSceneSessionRoleApplication: [
+              { UISceneConfigurationName: "Default", UISceneDelegateClassName: "GomSceneDelegate" },
+            ],
+          },
+        },
         NSCameraUsageDescription: "출발 인증 사진을 위해 카메라 접근이 필요해요.",
         NSLocationWhenInUseUsageDescription: "출발지를 현재위치로 설정하기 위해 위치 접근이 필요해요.",
         NSUserNotificationUsageDescription: "약속 알림을 보내기 위해 알림 권한이 필요해요.",
@@ -45,6 +53,7 @@ export default {
     },
 
     plugins: [
+      "./plugins/withGomScene",
       "expo-router",
       [
         "expo-splash-screen",
