@@ -1,3 +1,4 @@
+import { LiveSetting } from "@/src/components/LiveDeparture";
 import { View, Text, Image, Pressable } from "react-native";
 import { useRouter } from "expo-router";
 import { MaterialIcons, Ionicons } from "@expo/vector-icons";
@@ -103,6 +104,7 @@ export default function SettingScreen() {
           })
         }
       />
+      <LiveSetting />
     </View>
   );
 }
