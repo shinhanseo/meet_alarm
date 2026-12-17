@@ -1,8 +1,6 @@
 import { useEffect, useState, useRef } from "react";
 import {
   Animated,
-  Image,
-  ImageBackground,
   Pressable,
   Text,
   View,
@@ -10,6 +8,7 @@ import {
   StyleSheet,
   Linking,
 } from "react-native";
+import { Image } from "expo-image";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { THEME, radius, space, type } from "@/src/styles/theme";
@@ -82,18 +81,21 @@ export function Welcome({ finish }: { finish: () => void }) {
         )}
       </View>
       <ScrollView contentContainerStyle={{ flexGrow: 1 }} style={{ backgroundColor: THEME.card }}>
-        <ImageBackground
-          source={
-            index === 1
-              ? require("../../../assets/scenes/river.png")
-              : require("../../../assets/scenes/window.png")
-          }
-          resizeMode="stretch"
-          style={{ aspectRatio: 1.12, width: "100%", maxHeight: 420 }}
-        >
+        <View style={s.scene}>
+          <Image
+            source={
+              index === 1
+                ? require("../../../assets/scenes/river.png")
+                : require("../../../assets/scenes/window.png")
+            }
+            contentFit="cover"
+            recyclingKey={index === 1 ? "river" : "window"}
+            style={StyleSheet.absoluteFill}
+          />
           <Image
             source={item.bear}
-            resizeMode="contain"
+            recyclingKey={String(item.bear)}
+            contentFit="contain"
             style={{
               position: "absolute",
               right: index === 1 ? "26%" : "6%",
@@ -102,7 +104,7 @@ export function Welcome({ finish }: { finish: () => void }) {
               width: "44%",
             }}
           />
-        </ImageBackground>
+        </View>
         <View style={s.copy}>
           <Text accessibilityRole="header" style={[type.hero, { color: THEME.text }]}>
             {item.title}
@@ -162,7 +164,8 @@ export function Welcome({ finish }: { finish: () => void }) {
   );
 }
 const s = StyleSheet.create({
-  page: { flex: 1, backgroundColor: THEME.card },
+  page: { flex: 1, backgroundColor: THEME.room },
+  scene: { aspectRatio: 1.12, width: "100%", maxHeight: 420, backgroundColor: THEME.room },
   top: {
     backgroundColor: THEME.room,
     height: 54,
