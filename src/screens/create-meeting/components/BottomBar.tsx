@@ -3,11 +3,17 @@ import { Linking, Text, View } from "react-native";
 import { Action } from "@/src/components/ui/Action";
 import { Sheet } from "@/src/components/ui/Sheet";
 import { initNotifications } from "@/src/lib/notifications";
-import { styles } from "../styles";
+
 import { type } from "@/src/styles/theme";
 
-type Props = { label: string; disabled: boolean; save?: () => Promise<void>; search: () => void };
-export function BottomBar({ label, disabled, save, search }: Props) {
+type Props = {
+  editing: boolean;
+  label: string;
+  disabled: boolean;
+  save?: () => Promise<void>;
+  search: () => void;
+};
+export function BottomBar({ editing, label, disabled, save, search }: Props) {
   const [problem, setProblem] = useState<"permission" | "save" | null>(null);
   const [pending, setPending] = useState(false);
   const busy = useRef(false);
@@ -36,8 +42,18 @@ export function BottomBar({ label, disabled, save, search }: Props) {
     }
   };
   return (
-    <View style={styles.bottomBar}>
+    <View style={{ gap: 12 }}>
       <Action label={label} disabled={disabled} onPress={() => run()} pending={pending} />
+      <Text style={[type.caption, { color: "#596577" }]}>
+        ⓘ{" "}
+        {save
+          ? editing
+            ? "저장하면 알림이 다시 설정되고 사진 인증이 초기화돼요."
+            : "출발 10분 전부터 신발 사진을 인증할 수 있어요."
+          : disabled
+            ? "출발지와 도착지가 너무 가까우면 경로가 나오지 않을 수 있어요."
+            : "예상 이동 시간은 실제 교통 상황에 따라 달라질 수 있어요."}
+      </Text>
       {problem === "permission" && (
         <Sheet title="출발 알림을 켜주세요" close={close}>
           <Text style={type.body}>

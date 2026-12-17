@@ -10,7 +10,7 @@ import { usePlacesStore } from "@/src/store/usePlacesStore";
 
 import AppointmentCard, { type AppointmentListItem } from "./components/AppointmentCard";
 import { styles } from "./styles";
-import { buildMeetingAt, formatDateLabel } from "./utils";
+import { buildMeetingAt } from "./utils";
 
 type RawAppointmentItem = AppointmentListItem & {
   meetingDate: string | null;
@@ -18,6 +18,23 @@ type RawAppointmentItem = AppointmentListItem & {
   ms: number | null;
 };
 
+function groupLabel(day: string) {
+  const d = new Date(day + "T00:00:00"),
+    today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const diff = Math.round((+d - +today) / 86400000);
+  const label = diff === 0 ? "오늘" : diff === 1 ? "내일" : "";
+  return (
+    label +
+    "  " +
+    (d.getMonth() + 1) +
+    "월 " +
+    d.getDate() +
+    "일 (" +
+    "일월화수목금토"[d.getDay()] +
+    ")"
+  );
+}
 export default function AppointmentsListScreen() {
   const { appointments, deleteAppointment } = usePlacesStore();
   const router = useRouter();
@@ -28,9 +45,12 @@ export default function AppointmentsListScreen() {
     return () => clearTimeout(timer);
   }, [notice, router]);
   const [openKey, setOpenKey] = useState<string | null>(null);
+  const [now, refreshTime] = useState(Date.now);
+  useEffect(() => {
+    const t = setInterval(() => refreshTime(Date.now()), 30000);
+    return () => clearInterval(t);
+  }, []);
   const items = useMemo<AppointmentListItem[]>(() => {
-    const now = Date.now();
-
     return (appointments ?? [])
       .map((a: any, idx: number): RawAppointmentItem => {
         const meetingAt =
@@ -53,6 +73,7 @@ export default function AppointmentsListScreen() {
           destName: a?.destPlace?.name ?? "목적지",
           meetingTitle: title,
           segments,
+          route: selectedRoute,
           ms,
         };
       })
@@ -62,7 +83,7 @@ export default function AppointmentsListScreen() {
       .filter((x) => x.ms > now)
       .sort((a, b) => a.ms - b.ms)
       .map(({ ms, ...item }) => item);
-  }, [appointments]);
+  }, [appointments, now]);
 
   if (!items.length)
     return (
@@ -106,7 +127,7 @@ export default function AppointmentsListScreen() {
                   marginBottom: 12,
                 }}
               >
-                {formatDateLabel(item.meetingDate)}
+                {groupLabel(item.meetingDate)}
               </Text>
             )}
             <AppointmentCard

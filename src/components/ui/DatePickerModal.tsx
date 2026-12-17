@@ -102,7 +102,10 @@ function Calendar({ date, onConfirm, onCancel }: Props) {
           );
         })}
       </View>
-      <Action label="날짜 선택" onPress={() => onConfirm(picked)} />
+      <Action
+        label={picked.getMonth() + 1 + "월 " + picked.getDate() + "일로 설정"}
+        onPress={() => onConfirm(picked)}
+      />
     </Sheet>
   );
 }

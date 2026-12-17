@@ -1,6 +1,6 @@
 import { EmptySchedule } from "@/src/components/ui/EmptySchedule";
 import { useEffect, useMemo, useState } from "react";
-import { View, ScrollView, Alert } from "react-native";
+import { View, ScrollView, Alert, Text, Pressable } from "react-native";
 import { useRouter } from "expo-router";
 import axios from "axios";
 
@@ -9,16 +9,10 @@ import { usePlacesStore } from "@/src/store/usePlacesStore";
 import { calculateDepartureAt } from "@/src/utils/calculateDepartureAt";
 import { DEPARTURE_CONSTANTS, API_CONSTANTS } from "@/src/constants";
 import { Appointment } from "@/src/types";
-import { styles } from "./styles";
-import { useNetworkStore } from "@/src/store/useNetworkStore";
-
-import HeaderBar from "./components/HeaderBar";
-import MeetingSection from "./components/MeetingSection";
+import { THEME, type } from "@/src/styles/theme";
+import { Trip, clock } from "@/src/components/Trip";
+import { Ionicons } from "@expo/vector-icons";
 import TimerSection from "./components/TimerSection";
-import HomeRouteSection from "./components/HomeRouteSection";
-import WeatherSection from "./components/WeatherSection";
-import CameraSection from "./components/CameraSection";
-
 type WeatherDto = {
   name: string;
   temp: number;
@@ -39,9 +33,7 @@ function buildMeetingAt(meetingDate: string, meetingTimeHHmm: string) {
   return new Date(y, m - 1, d, hh, mm, 0, 0);
 }
 
-function pickNearestFuture(appointments: Appointment[] = []) {
-  const now = Date.now();
-
+function pickNearestFuture(appointments: Appointment[], now = Date.now()) {
   const future = (appointments ?? [])
     .map((a) => {
       const meetingAt =
@@ -58,14 +50,20 @@ function pickNearestFuture(appointments: Appointment[] = []) {
 export default function HomeScreen() {
   const router = useRouter();
   const { appointments } = usePlacesStore();
-  const { offline } = useNetworkStore();
+
   const bufferMin = DEPARTURE_CONSTANTS.BUFFER_MINUTES;
 
   // 1) 가장 가까운 "미래" 약속 1개만 뽑기
+  const [nowMs, tick] = useState(Date.now);
+  useEffect(() => {
+    const handle = setInterval(() => tick(Date.now()), 1000);
+    return () => clearInterval(handle);
+  }, []);
+  const minute = Math.floor(nowMs / 60000);
   const nearest = useMemo(() => {
     const apps = Array.isArray(appointments) ? appointments : [];
-    return pickNearestFuture(apps);
-  }, [appointments]);
+    return pickNearestFuture(apps, minute * 60000);
+  }, [appointments, minute]);
 
   const app = nearest?.app ?? null;
   const meetingAt = nearest?.meetingAt ?? null;
@@ -76,7 +74,7 @@ export default function HomeScreen() {
   const meetingTimeStr = app?.meetingTime ?? null;
   const selectedRoute = app?.selectedRoute ?? null;
   const isConfirmed = app?.isConfirmed ?? false;
-  const meetingTitle = app?.meetingTitle ?? false;
+
   const isCameraVerified = app?.isCameraVerified ?? false;
 
   // 2) departureAt은 유틸 함수로 계산
@@ -85,41 +83,7 @@ export default function HomeScreen() {
   }, [meetingDate, meetingTimeStr, selectedRoute, bufferMin]);
 
   // 3) 타이머
-  const [seconds, setSeconds] = useState<number>(0);
-  useEffect(() => {
-    const base = departureAt?.getTime();
-    if (!base) {
-      setSeconds(0);
-      return;
-    }
-
-    const update = () => {
-      const diff = Math.max(0, Math.floor((base - Date.now()) / 1000));
-      setSeconds(diff);
-    };
-
-    update();
-    const id = setInterval(update, 1000);
-    return () => clearInterval(id);
-  }, [departureAt]);
-
-  const timerText = useMemo(() => {
-    const hh = Math.floor(seconds / 3600);
-    const mm = Math.floor((seconds % 3600) / 60);
-    const ss = seconds % 60;
-    const two = (n: number) => n.toString().padStart(2, "0");
-    if (hh < 24) return `${two(hh)}:${two(mm)}:${two(ss)}`;
-    return `${Math.floor(hh / 24)}일 ${two(hh % 24)}:${two(mm)}:${two(ss)}`;
-  }, [seconds]);
-
-  const departTimeText = useMemo(() => {
-    if (!departureAt) return "";
-    return departureAt.toLocaleTimeString("ko-KR", {
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: false,
-    });
-  }, [departureAt]);
+  const seconds = departureAt ? Math.max(0, Math.ceil((+departureAt - nowMs) / 1000)) : 0;
 
   const readyToShowResult = !!(
     app &&
@@ -141,8 +105,8 @@ export default function HomeScreen() {
     let cancelled = false;
 
     const fetchDestWeather = async () => {
+      setDestWeather(null);
       if (!destPlace) {
-        setDestWeather(null);
         setWeatherError(null);
         setWeatherLoading(false);
         return;
@@ -187,7 +151,6 @@ export default function HomeScreen() {
     });
   };
 
-  const nowMs = Date.now();
   const departureMs = departureAt?.getTime() ?? null;
 
   // 출발 전 10분 ~ 출발 후 5분
@@ -205,58 +168,105 @@ export default function HomeScreen() {
     );
   }
 
-  // 6) 약속 있는 화면 (읽기 전용)
+  const next = pickNearestFuture(
+    appointments.filter((a) => a.id !== app.id),
+    nowMs,
+  )?.app;
+  const tomorrow = new Date(nowMs);
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  const tomorrowDate = [tomorrow.getFullYear(), tomorrow.getMonth() + 1, tomorrow.getDate()]
+    .map((n) => String(n).padStart(2, "0"))
+    .join("-");
+  const enabled = isConfirmed && readyToShowResult && inCameraWindow && !isCameraVerified;
+  const starts = departureAt
+    ? clock(new Date(+departureAt - DEPARTURE_CONSTANTS.CAMERA_WINDOW_EARLY_MINUTES * 60000))
+    : "";
+  const subtitle = isCameraVerified
+    ? "이 약속의 알림이 멈췄어요"
+    : enabled
+      ? "신발을 찍으면 알림이 멈춰요"
+      : seconds > 0
+        ? starts + "부터 인증할 수 있어요"
+        : "인증 시간이 지났어요";
   return (
-    <View style={styles.container}>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <HeaderBar />
-
-        <TimerSection
-          readyToShowResult={readyToShowResult}
-          departureAtISO={departureAt ? departureAt.toISOString() : null}
-          departTimeText={departTimeText}
-          seconds={seconds}
-          timerText={timerText}
-          isConfirmed={isConfirmed}
-          isCameraVerified={isCameraVerified}
-        />
-
-        <CameraSection
-          enabled={isConfirmed && readyToShowResult && inCameraWindow}
-          seconds={seconds}
-          isCameraVerified={isCameraVerified}
-          onPressCamera={goDepartureCamera}
-        />
-
-        <MeetingSection
-          originPlace={originPlace}
-          destPlace={destPlace}
-          meetingDate={meetingDate}
-          meetingTime={meetingTimeStr}
-          selectedRoute={selectedRoute}
-          isConfirmed={isConfirmed}
-          meetingTitle={meetingTitle}
-          isCameraVerified={isCameraVerified}
-          onPressCreate={() => router.push("/create-meeting")}
-          onPressEdit={() => router.push("/create-meeting")}
-          onPressSearchRoute={() => {
-            router.push("/create-meeting");
+    <ScrollView style={{ backgroundColor: THEME.card }} contentContainerStyle={{ paddingBottom: 24 }}>
+      {departureAt && (
+        <TimerSection app={app} departure={departureAt} seconds={seconds} weather={destWeather} />
+      )}
+      <View style={{ paddingHorizontal: 22, gap: 18, paddingTop: 16 }}>
+        {!destWeather && (weatherError || weatherLoading) && (
+          <Text style={type.caption}>{weatherError || "날씨를 확인하고 있어요"}</Text>
+        )}
+        <Pressable
+          accessibilityRole="button"
+          disabled={!enabled}
+          onPress={goDepartureCamera}
+          style={{
+            padding: 14,
+            borderRadius: 15,
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 12,
+            backgroundColor: enabled ? THEME.action : isCameraVerified ? "#F1F6F5" : THEME.bg,
           }}
-        />
-
-        <WeatherSection
-          destPlaceName={destPlace?.name ?? null}
-          loading={weatherLoading}
-          error={weatherError}
-          weather={destWeather}
-          isConfirmed={isConfirmed}
-          offline={offline}
-        />
-
-        <HomeRouteSection selectedRoute={selectedRoute} isConfirmed={isConfirmed} />
-
-        <View style={styles.bottomSpacer} />
-      </ScrollView>
-    </View>
+        >
+          <Ionicons
+            name={isCameraVerified ? "checkmark" : "camera-outline"}
+            size={22}
+            color={enabled ? "white" : isCameraVerified ? "#24766A" : THEME.text}
+          />
+          <View style={{ flex: 1, gap: 3 }}>
+            <Text style={[type.button, { color: enabled ? "white" : THEME.text }]}>
+              {isCameraVerified
+                ? "출발 인증 완료"
+                : enabled
+                  ? "사진으로 출발 인증하기"
+                  : seconds > 0
+                    ? "사진 인증 대기"
+                    : "인증 시간 종료"}
+            </Text>
+            <Text style={[type.caption, { color: enabled ? "white" : THEME.muted }]}>{subtitle}</Text>
+          </View>
+          {enabled && <Ionicons name="chevron-forward" size={18} color="white" />}
+        </Pressable>
+        <View style={{ gap: 6 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+            <Text numberOfLines={1} style={[type.title, { flex: 1 }]}>
+              {app.meetingTitle || destPlace?.name}
+            </Text>
+            <Text style={{ fontSize: 19, fontWeight: "700" }}>{meetingTimeStr}</Text>
+          </View>
+          <Text style={[type.caption, { color: THEME.muted }]}>
+            {meetingAt?.toDateString() !== new Date().toDateString() ? meetingDate + " · " : ""}
+            {destPlace?.name}
+            {departureAt && selectedRoute
+              ? " · " +
+                clock(new Date(+departureAt + selectedRoute.summary.totalTimeMin * 60000)) +
+                " 도착 예정"
+              : ""}
+          </Text>
+        </View>
+        {selectedRoute && <Trip route={selectedRoute} />}
+        {next && (
+          <Pressable
+            onPress={() => router.push("/appointments-list")}
+            style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44 }}
+          >
+            <Text style={type.caption}>
+              {next.meetingDate === tomorrowDate
+                ? "내일"
+                : next.meetingDate === meetingDate
+                  ? "다음"
+                  : next.meetingDate?.slice(5).replace("-", "/")}
+            </Text>
+            <Text style={[type.button, { flex: 1 }]} numberOfLines={1}>
+              {next.meetingTitle}
+            </Text>
+            <Text>{next.meetingTime}</Text>
+            <Ionicons name="chevron-forward" size={15} />
+          </Pressable>
+        )}
+      </View>
+    </ScrollView>
   );
 }

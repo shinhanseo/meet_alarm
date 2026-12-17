@@ -1,8 +1,10 @@
+import { Sheet } from "@/src/components/ui/Sheet";
+import { Action } from "@/src/components/ui/Action";
 import { BottomBar } from "./components/BottomBar";
 import { TimeSheet } from "./components/TimeSheet";
 import { ProgressSection } from "./components/ProgressSection";
 import { useEffect, useMemo, useState, useRef, useCallback } from "react";
-import { View, ScrollView, Alert } from "react-native";
+import { View, Text, ScrollView, Alert } from "react-native";
 
 import * as Location from "expo-location";
 import { useLocalSearchParams, useRouter, useFocusEffect } from "expo-router";
@@ -13,7 +15,7 @@ import { styles } from "./styles";
 
 import { HeaderBar } from "./components/HeaderBar";
 import { InputCard } from "./components/InputCard";
-import { CreateMeetingRouteSection } from "./components/CreateMeetingRouteSection";
+import { Trip, departure } from "@/src/components/Trip";
 import { DatePickerModal } from "@/src/components/ui/DatePickerModal";
 
 import { API_BASE_URL } from "@/src/config/env";
@@ -180,19 +182,12 @@ export default function CreateMeetingScreen() {
     return formatDateLabel(meetingDate);
   }, [meetingDate]);
 
-  const meetingDateLabel = useMemo(() => {
-    if (!meetingDate) return "";
-    if (meetingDate === today) return "오늘";
-    if (meetingDate === tomorrowDate) return "내일";
-    return dateText;
-  }, [meetingDate, today, tomorrowDate, dateText]);
-
-  const routeSummaryText = useMemo(() => {
-    if (!selectedRoute) return "";
-    const s = selectedRoute.summary;
-    return `총 ${s.totalTimeText} · 도보 ${s.totalWalkTimeText} · 환승 ${s.transferCount}회 · ${s.totalFare.toLocaleString()}원`;
-  }, [selectedRoute]);
-
+  const leave = departure(meetingDate, meetingTimeStr, selectedRoute);
+  const [house, showHouse] = useState(false);
+  const registerHouse = () => {
+    showHouse(false);
+    router.push({ pathname: "/place-search", params: { mode: "origin", scope: "house" } });
+  };
   const onPressSave = async () => {
     if (!readyToSave) return;
 
@@ -238,29 +233,26 @@ export default function CreateMeetingScreen() {
     });
   };
 
-  const onPressMyHouse = () => {
-    if (myHouse) {
-      setDraftPlaceSilent("origin", myHouse);
-    } else {
-      router.push({
-        pathname: "/place-search",
-        params: { mode: "origin", scope: "house" },
-      });
-    }
-  };
-
+  const onPressMyHouse = () => (myHouse ? setDraftPlaceSilent("origin", myHouse) : showHouse(true));
   return (
     <View style={styles.container}>
       <HeaderBar title="약속 만들기" />
 
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      >
         <ProgressSection
+          leave={leave}
+          total={selectedRoute?.summary.totalTimeText}
+          editing={false}
           origin={!!originPlace}
           destination={!!destPlace}
           date={!!meetingDate}
           time={!!meetingTimeStr}
           title={!!meetingTitle}
-          route={!!selectedRoute}
         />
 
         <InputCard
@@ -270,7 +262,10 @@ export default function CreateMeetingScreen() {
           onPressDest={() => openSearch("dest")}
           onPressMyHouse={onPressMyHouse}
           myHouseEnabled={!!myHouse}
-          meetingDateLabel={meetingDateLabel}
+          meetingDateLabel={dateText
+            .replace(/^\d{4}\./, "")
+            .replace(".", "월 ")
+            .replace(" (", "일 (")}
           isTodayActive={meetingDate === today}
           isTomorrowActive={meetingDate === tomorrowDate}
           onPressToday={() => setDraftMeetingDate(today)}
@@ -283,26 +278,26 @@ export default function CreateMeetingScreen() {
         />
 
         {selectedRoute && (
-          <CreateMeetingRouteSection
-            selectedRoute={selectedRoute}
-            readyInput={readyInput}
-            routeSummaryText={routeSummaryText}
-            onPressSearch={directionSearch}
-            onPressClear={() => {
-              setDraftSelectedRoute(null);
-            }}
+          <Trip
+            route={selectedRoute}
+            change={directionSearch}
+            clear={() => setDraftSelectedRoute(null)}
           />
         )}
-
-        <View style={styles.bottomSpacer} />
+        {house && (
+          <Sheet title="우리집 설정" close={() => showHouse(false)}>
+            <Text>등록된 주소가 없어요.</Text>
+            <Action label="우리집 등록" onPress={registerHouse} />
+          </Sheet>
+        )}
+        <BottomBar
+          editing={false}
+          label={selectedRoute ? "약속 저장" : "대중교통 경로 찾기"}
+          disabled={selectedRoute ? !readyToSave : !readyInput}
+          save={selectedRoute ? onPressSave : undefined}
+          search={directionSearch}
+        />
       </ScrollView>
-
-      <BottomBar
-        label={selectedRoute ? "약속 저장" : "대중교통 경로 찾기"}
-        disabled={selectedRoute ? !readyToSave : !readyInput}
-        save={selectedRoute ? onPressSave : undefined}
-        search={directionSearch}
-      />
       {showTime && <TimeSheet close={() => setShowTime(false)} />}
       <DatePickerModal
         visible={showDateModal}

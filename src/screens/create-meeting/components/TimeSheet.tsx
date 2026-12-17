@@ -97,7 +97,16 @@ export function TimeSheet({ close }: { close: () => void }) {
           {error}
         </Text>
       )}
-      <Action label="시간 선택" onPress={confirm} />
+      <Action
+        label={
+          (time.getHours() < 12 ? "오전 " : "오후 ") +
+          (time.getHours() % 12 || 12) +
+          ":" +
+          value.slice(3) +
+          "으로 설정"
+        }
+        onPress={confirm}
+      />
     </Sheet>
   );
 }

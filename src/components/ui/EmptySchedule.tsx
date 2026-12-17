@@ -54,18 +54,14 @@ export function EmptySchedule({ list = false }: { list?: boolean }) {
         </View>
       ) : (
         <ImageBackground
-          source={require("../../../assets/scenes/window.png")}
+          source={require("../../../assets/home/14.jpg")}
+          imageStyle={{ top: -38, height: undefined, bottom: 0 }}
+          style={[s.scene, { aspectRatio: 1.57 }]}
           resizeMode="stretch"
-          style={[s.scene, { transform: [{ scaleX: -1 }] }]}
         >
-          <View style={s.flip}>
-            <Text style={[type.caption, { color: THEME.muted }]}>오늘의 일정</Text>
-            <Text style={[type.hero, s.ink, { marginTop: space.sm }]}>아직 약속이{"\n"}없어요</Text>
-            <Image
-              resizeMode="contain"
-              source={require("../../../assets/bears/bear_setting.png")}
-              style={s.bear}
-            />
+          <View style={{ padding: 24 }}>
+            <Text style={type.caption}>오늘의 일정</Text>
+            <Text style={[type.hero, s.ink, { marginTop: 8 }]}>아직 약속이{"\n"}없어요</Text>
           </View>
         </ImageBackground>
       )}
@@ -145,8 +141,7 @@ const s = StyleSheet.create({
     justifyContent: "space-between",
   },
   scene: { width: "100%", aspectRatio: 1.58 },
-  flip: { flex: 1, transform: [{ scaleX: -1 }], padding: space.xl },
-  bear: { position: "absolute", width: "25%", height: "51%", right: "10%", bottom: "5%" },
+
   copy: { padding: space.xl, paddingTop: space.section },
   body: { marginTop: space.md, marginBottom: space.xl, color: THEME.muted },
   between: {

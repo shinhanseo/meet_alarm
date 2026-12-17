@@ -1,3 +1,4 @@
+import { clock, departure } from "@/src/components/Trip";
 import { Ionicons } from "@expo/vector-icons";
 import { Action } from "@/src/components/ui/Action";
 import { useEffect, useMemo, useState } from "react";
@@ -73,6 +74,10 @@ export default function DirectionSearchScreen() {
 
   const selectedRoute = useMemo(() => routes[selectedIndex], [routes, selectedIndex]);
 
+  const leave = (route: Route) => {
+    const d = departure(draft?.meetingDate ?? null, draft?.meetingTime ?? null, route);
+    return d ? clock(d) : "";
+  };
   if (loading) {
     return (
       <View style={styles.center}>
@@ -98,42 +103,28 @@ export default function DirectionSearchScreen() {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-        <Pressable
-          accessibilityLabel="뒤로"
-          onPress={() => router.back()}
-          style={{ flexDirection: "row", gap: 8, alignItems: "center", marginBottom: 16 }}
-        >
-          <Ionicons name="chevron-back" size={22} />
-          <Text style={{ fontSize: 19, fontWeight: "700" }}>경로 선택</Text>
-        </Pressable>
-        <Text style={styles.headerTitle}>
-          {originPlace.name ?? "출발"} → {destPlace.name ?? "도착"}
+        <View style={{ alignItems: "center", justifyContent: "center", height: 44, marginBottom: 14 }}>
+          <Pressable
+            accessibilityLabel="뒤로"
+            hitSlop={10}
+            onPress={() => router.back()}
+            style={{ position: "absolute", left: 0 }}
+          >
+            <Ionicons name="chevron-back" size={22} />
+          </Pressable>
+          <Text style={{ fontWeight: "700", fontSize: 18 }}>경로 선택</Text>
+        </View>
+        <Text style={{ fontSize: 21, fontWeight: "700", marginBottom: 6 }}>
+          {originPlace.name} → {destPlace.name}
         </Text>
-
-        {selectedRoute ? (
-          <>
-            <View style={styles.headerRow}>
-              <Text style={styles.bigTime}>{selectedRoute.summary.totalTimeText}</Text>
-              <Text style={styles.meta}>
-                · {formatWon(selectedRoute.summary.totalFare)} · 환승{" "}
-                {selectedRoute.summary.transferCount}회
-              </Text>
-            </View>
-
-            <View style={styles.badgeRow}>
-              <View style={styles.badge}>
-                <Text style={styles.badgeText}>도보 {selectedRoute.summary.totalWalkTimeText}</Text>
-              </View>
-              <View style={styles.badge}>
-                <Text style={styles.badgeText}>경로 {routes.length}개</Text>
-              </View>
-            </View>
-          </>
-        ) : (
-          <Text style={styles.meta}>경로가 없습니다.</Text>
-        )}
+        <Text style={styles.cardMeta}>
+          {draft?.meetingDate}　{draft?.meetingTime} 약속
+        </Text>
+        <View style={[styles.cardTop, { marginTop: 18 }]}>
+          <Text style={styles.cardTitle}>대중교통 {routes.length}개</Text>
+          <Text style={styles.meta}>출발 시각에 여유 10분 반영</Text>
+        </View>
       </View>
-
       <FlatList
         data={routes}
         keyExtractor={(_, idx) => String(idx)}
@@ -154,20 +145,19 @@ export default function DirectionSearchScreen() {
               style={[styles.card, active && styles.cardActive]}
             >
               <View style={styles.cardTop}>
-                <Text style={[styles.cardTitle, active && styles.cardTitleActive]}>
-                  {active ? "✓  " : ""}
-                  {index + 1}번 경로
+                <Text style={styles.bigTime}>
+                  {item.summary.totalTimeText} <Text style={styles.cardTime}> {leave(item)} 출발</Text>
                 </Text>
-                <Text style={[styles.cardTime, active && styles.cardTimeActive]}>
-                  {item.summary.totalTimeText}
-                </Text>
+                <Ionicons
+                  name={active ? "checkmark-circle" : "ellipse-outline"}
+                  size={24}
+                  color={active ? "#202124" : "#d8dee6"}
+                />
               </View>
-
               <Text style={styles.cardMeta}>
-                {formatWon(item.summary.totalFare)} · 환승 {item.summary.transferCount}회 · 도보{" "}
-                {item.summary.totalWalkTimeText}
+                환승 {item.summary.transferCount}회 · 도보 {item.summary.totalWalkTimeText} ·{" "}
+                {formatWon(item.summary.totalFare)}
               </Text>
-
               <View style={styles.chipsWrap}>
                 {item.segments?.map((seg, i) => (
                   <SegmentChip key={`${index}-${i}`} seg={seg} />
@@ -193,7 +183,9 @@ export default function DirectionSearchScreen() {
             router.replace("/create-meeting");
           }}
         >
-          <Text style={styles.primaryBtnText}>이 경로 선택</Text>
+          <Text style={styles.primaryBtnText}>
+            {selectedRoute && leave(selectedRoute)} 출발 경로 선택
+          </Text>
         </Pressable>
       </View>
     </SafeAreaView>

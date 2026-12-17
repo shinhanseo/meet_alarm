@@ -10,9 +10,20 @@ export function SegmentChip({ seg }: { seg: RouteSegment }) {
     seg.distanceM >= 1000 ? (seg.distanceM / 1000).toFixed(1) + "km" : seg.distanceM + "m";
   return (
     <View style={{ flexDirection: "row", gap: space.md, paddingVertical: space.xs }}>
-      <View style={{ backgroundColor: transitColor(seg), width: 4, borderRadius: 2 }} />
+      <View style={{ width: 12, alignItems: "center", paddingTop: 6 }}>
+        <View
+          style={{
+            width: 11,
+            height: 11,
+            borderRadius: 6,
+            borderWidth: 3,
+            borderColor: transitColor(seg),
+          }}
+        />
+        <View style={{ backgroundColor: transitColor(seg), width: 3, flex: 1, marginBottom: -4 }} />
+      </View>
       <View style={{ flex: 1, gap: 3 }}>
-        <Text style={[type.button, { color: THEME.text }]}>{transitLabel(seg)}</Text>
+        <Text style={[type.button, { fontSize: 14, color: THEME.text }]}>{transitLabel(seg)}</Text>
         {seg.from && seg.to && (
           <Text style={[type.caption, { color: THEME.muted }]}>
             {stop(seg.from)} → {stop(seg.to)}

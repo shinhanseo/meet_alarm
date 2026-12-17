@@ -1,8 +1,9 @@
+import { SafeAreaView } from "react-native-safe-area-context";
 import { THEME } from "@/src/styles/theme";
 import { View, Pressable, Text, ActivityIndicator } from "react-native";
 import MapView, { Region } from "react-native-maps";
 import * as Location from "expo-location";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { API_BASE_URL } from "@/src/config/env";
@@ -116,23 +117,34 @@ export default function MapPickScreen() {
     router.replace("/create-meeting");
   };
 
-  useEffect(() => {
-    (async () => {
+  const map = useRef<MapView>(null);
+  const [located, setLocated] = useState(false);
+  const locate = useCallback(async () => {
+    try {
       const { status } = await Location.requestForegroundPermissionsAsync();
       if (status !== "granted") return;
-
       const location = await Location.getCurrentPositionAsync({});
-      const r: Region = {
+      setLocated(true);
+      const r = {
         latitude: location.coords.latitude,
         longitude: location.coords.longitude,
         latitudeDelta: 0.01,
         longitudeDelta: 0.01,
       };
-
-      setRegion(r);
-      reverseGeocode(r.latitude, r.longitude);
-    })();
+      if (map.current) map.current.animateToRegion(r);
+      else setRegion(r);
+    } catch {
+      setLocated(false);
+    }
   }, []);
+  useEffect(() => {
+    void locate().finally(() =>
+      setRegion(
+        (prev) =>
+          prev ?? { latitude: 37.5665, longitude: 126.978, latitudeDelta: 0.04, longitudeDelta: 0.04 },
+      ),
+    );
+  }, [locate]);
 
   if (!region) {
     return (
@@ -149,25 +161,71 @@ export default function MapPickScreen() {
 
   return (
     <View style={{ flex: 1 }}>
-      <MapView
-        style={{ flex: 1 }}
-        initialRegion={region}
-        showsUserLocation
-        userInterfaceStyle="light"
-        onRegionChangeComplete={(r) => {
-          setRegion(r);
-          reverseGeocode(r.latitude, r.longitude);
-        }}
-      />
+      <SafeAreaView edges={["top"]} style={{ backgroundColor: THEME.card }}>
+        <View style={{ height: 54, alignItems: "center", justifyContent: "center" }}>
+          <Text style={{ fontSize: 18, fontWeight: "700" }}>지도에서 선택</Text>
+          <Pressable
+            accessibilityLabel="뒤로"
+            hitSlop={12}
+            style={{ position: "absolute", left: 20 }}
+            onPress={() => router.back()}
+          >
+            <Ionicons name="chevron-back" size={24} />
+          </Pressable>
+        </View>
+      </SafeAreaView>
+      <View style={{ flex: 1 }}>
+        <MapView
+          ref={map}
+          onMapReady={() => reverseGeocode(region.latitude, region.longitude)}
+          style={{ flex: 1 }}
+          initialRegion={region}
+          showsUserLocation={located}
+          userInterfaceStyle="light"
+          onRegionChangeComplete={(r) => {
+            setRegion(r);
+            reverseGeocode(r.latitude, r.longitude);
+          }}
+        />
 
-      <View style={styles.centerPin} pointerEvents="none">
-        <Ionicons name="location-sharp" size={36} color={THEME.action} />
+        <View style={styles.centerPin} pointerEvents="none">
+          <Ionicons name="location-sharp" size={36} color={THEME.action} />
+        </View>
+
+        <View style={{ position: "absolute", top: 16, right: 16, gap: 8 }}>
+          {(["add", "remove", "locate-outline"] as const).map((icon, i) => (
+            <Pressable
+              key={icon}
+              accessibilityLabel={["확대", "축소", "현재 위치"][i]}
+              style={{
+                backgroundColor: "white",
+                width: 44,
+                height: 44,
+                borderRadius: 22,
+                justifyContent: "center",
+                alignItems: "center",
+              }}
+              onPress={() => {
+                if (i === 2) {
+                  void locate();
+                  return;
+                }
+                const factor = i === 0 ? 0.5 : 2;
+                map.current?.animateToRegion(
+                  {
+                    ...region,
+                    latitudeDelta: region.latitudeDelta * factor,
+                    longitudeDelta: region.longitudeDelta * factor,
+                  },
+                  250,
+                );
+              }}
+            >
+              <Ionicons name={icon} size={20} />
+            </Pressable>
+          ))}
+        </View>
       </View>
-
-      <Pressable style={styles.backBtn} onPress={() => router.back()}>
-        <Text style={styles.backText}>뒤로</Text>
-      </Pressable>
-
       <View style={styles.bottomContainer} pointerEvents="box-none">
         <View style={styles.coordBox} pointerEvents="none">
           <Text style={{ color: THEME.muted, marginBottom: 8 }}>선택한 위치</Text>

@@ -28,19 +28,17 @@ function SettingRow({
         <View style={styles.texts}>
           <View style={styles.titleRow}>
             <Text style={styles.cardTitle}>{title}</Text>
-            {!!badgeText && (
-              <View style={styles.badge}>
-                <Text style={styles.badgeText}>{badgeText}</Text>
-              </View>
-            )}
           </View>
-
-          <Text style={styles.cardDesc} numberOfLines={1}>
+          <Text style={styles.cardDesc} numberOfLines={2}>
             {desc}
           </Text>
         </View>
       </View>
-
+      {!!badgeText && (
+        <View style={styles.badge}>
+          <Text style={styles.badgeText}>{badgeText}</Text>
+        </View>
+      )}
       <MaterialIcons name="chevron-right" size={24} color={THEME.muted} />
     </Pressable>
   );
@@ -76,9 +74,10 @@ export default function SettingScreen() {
           }}
         >
           <View style={{ flex: 1 }}>
-            <Text style={styles.cardTitle}>우리집에서 출발하나요?</Text>
-            <Text style={styles.subtitle}>
-              집 주소를 등록하면 약속을 만들 때{"\n"}출발지로 바로 선택할 수 있어요.
+            <Text style={{ fontWeight: "700", lineHeight: 30, fontSize: 22, color: THEME.text }}>
+              {myHouse
+                ? "우리집을 출발지로\n바로 선택할 수 있어요"
+                : "우리집을 등록하면\n출발지 선택이 빨라져요"}
             </Text>
           </View>
           <Image
@@ -90,7 +89,7 @@ export default function SettingScreen() {
       </View>
 
       {/* 섹션 */}
-      <Text style={styles.sectionTitle}>출발지 기준</Text>
+      <Text style={styles.sectionTitle}>출발지</Text>
 
       <SettingRow
         title="우리집"
