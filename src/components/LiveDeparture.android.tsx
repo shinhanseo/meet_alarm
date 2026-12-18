@@ -3,6 +3,8 @@ import { useEffect } from "react";
 
 export function LiveSync() {
   useEffect(() => {
+    GomLive.createNotificationChannel();
+
     const departureAt = Date.now() + 30 * 60 * 1000;
 
     console.log("Android Version:", GomLive.getAndroidVersion());
