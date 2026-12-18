@@ -63,6 +63,9 @@ export const styles = StyleSheet.create({
     marginBottom: 10,
   },
 
+  option: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 52 },
+  label: { fontSize: 16, fontWeight: "600", color: THEME.text },
+
   pressed: { opacity: 0.85 },
 
   left: {
