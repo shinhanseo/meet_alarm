@@ -1,7 +1,6 @@
-export type GomLiveModuleEvents = {
-  onChange: (params: ChangeEventPayload) => void;
-};
-
-export type ChangeEventPayload = {
-  value: string;
+export type LiveStatus = {
+  enabled: boolean;
+  allowed: boolean;
+  promoted: boolean;
+  exact: boolean;
 };
