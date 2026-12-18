@@ -8,6 +8,7 @@ declare class GomLiveModule extends NativeModule<GomLiveModuleEvents> {
   getAndroidVersion(): number;
   isLiveUpdateSupported(): boolean;
   getRemainingSeconds(departureAt: number): number;
+  createNotificationChannel(): void;
 }
 
 // This call loads the native module object from the JSI.
