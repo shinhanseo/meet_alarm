@@ -5,13 +5,28 @@ import { persist, createJSONStorage } from "zustand/middleware";
 import {
   cancelAlarm,
   scheduleAlarmAt,
-  scheduleVerifyNagSeries,
   cancelAlarms,
 } from "@/src/lib/notifications";
 
 import { calculateDepartureAt } from "@/src/utils/calculateDepartureAt";
 import { Place, Route, Appointment as AppointmentType } from "@/src/types";
 import { DEPARTURE_CONSTANTS } from "@/src/constants";
+
+function departureFor(app: Appointment) {
+  return calculateDepartureAt(app.meetingDate, app.meetingTime, app.selectedRoute, DEPARTURE_CONSTANTS.BUFFER_MINUTES);
+}
+
+async function scheduleReminders(app: Appointment, departure: Date, minutes: number[], ids: string[]) {
+  for (const before of minutes) {
+    const at = new Date(+departure - before * 60000);
+    if (+at <= Date.now()) continue;
+    ids.unshift(await scheduleAlarmAt(at, {
+      title: `출발 ${before}분 전이에요`,
+      body: `${app.destPlace?.name}까지 가려면 ${before}분 뒤에 출발해 주세요.`,
+      data: { type: "BEFORE_DEPARTURE", appointmentId: app.id, minutes: before },
+    }));
+  }
+}
 
 type Mode = "origin" | "dest";
 type DraftMode = "create" | "edit";
@@ -66,7 +81,8 @@ type PlacesState = {
   scheduleDepartureAlarm: (id: string) => Promise<void>;
   cancelDepartureAlarm: (id: string) => Promise<void>;
 
-  startVerifyNag: (id: string, minutes?: number) => Promise<void>;
+  reminderMinutes: number[];
+  setReminderMinutes: (minutes: number[]) => Promise<void>;
   cancelVerifyNag: (id: string) => Promise<void>;
 
   loadDraftFromAppointment: (id: string) => void;
@@ -245,64 +261,83 @@ export const usePlacesStore = create<PlacesState>()(
         },
 
         // ---------------------------
-        // 출발 알림 예약 (10분 전 + 출발)
-        // ---------------------------
+        reminderMinutes: [10],
+        setReminderMinutes: async (minutes) => {
+          const { reminderMinutes, appointments, isScheduling } = get();
+          if (isScheduling) throw new Error("알림 예약 중");
+          const next = [...new Set(minutes)].sort((a, b) => b - a);
+          if (next.join() === reminderMinutes.join()) return;
+          set({ isScheduling: true });
+          const replacements = new Map<Appointment, string[]>();
+          const staged: string[] = [];
+          try {
+            for (const app of appointments) {
+              const departure = departureFor(app);
+              if (!departure || +departure <= Date.now() || app.isCameraVerified ||
+                  !app.scheduledDepartureNotifId?.length) continue;
+              const ids: string[] = [];
+              replacements.set(app, ids);
+              await scheduleReminders(app, departure, next, ids);
+            }
+            // 기존 저장 형식에서 마지막 ID는 출발 정각 알림이다.
+            const obsolete: string[] = [];
+            set((state) => ({
+              reminderMinutes: next,
+              appointments: state.appointments.map((app) => {
+                const ids = replacements.get(app);
+                if (!ids) return app;
+                replacements.delete(app);
+                obsolete.push(...app.scheduledDepartureNotifId.slice(0, -1));
+                return { ...app, scheduledDepartureNotifId: [...ids, ...app.scheduledDepartureNotifId.slice(-1)] };
+              }),
+            }));
+            await cancelAlarms(obsolete);
+          } finally {
+            for (const ids of replacements.values()) staged.push(...ids);
+            await cancelAlarms(staged);
+            set({ isScheduling: false });
+          }
+        },
+
         scheduleDepartureAlarm: async (id) => {
-          const { appointments, isScheduling } = get();
-          const app = appointments.find((a) => a.id === id);
-          if (!app || !app.destPlace || isScheduling) return;
+          const app = get().appointments.find((a) => a.id === id);
+          if (!app?.destPlace || app.isCameraVerified) return;
+          const departure = departureFor(app);
+          if (!departure || +departure <= Date.now()) return;
 
-          const departureAt = calculateDepartureAt(
-            app.meetingDate,
-            app.meetingTime,
-            app.selectedRoute,
-            10
-          );
-
-          if (!departureAt || departureAt.getTime() <= Date.now()) return;
-
-          const tenMinBefore = new Date(
-            departureAt.getTime() - DEPARTURE_CONSTANTS.EARLY_ALLOWANCE_MINUTES * 60 * 1000
-          );
-
+          const ids: string[] = [];
+          const nags: string[] = [];
           set({ isScheduling: true });
           try {
-            await internalCancelDeparture(id);
-
-            const newIds: string[] = [];
-
-            // (1) 출발 10분 전 알림
-            if (tenMinBefore.getTime() > Date.now()) {
-              const nid = await scheduleAlarmAt(tenMinBefore, {
-                title: "10분 뒤 출발 준비!",
-                body: `${app.destPlace.name} 가려면 10분 뒤에 출발해야돼요!`,
-                data: { type: "TEN_MIN_BEFORE", appointmentId: id },
-              });
-              newIds.push(nid);
-            }
-
-            // (2) 출발 알림
-            const timeText = departureAt.toLocaleTimeString("ko-KR", {
-              hour: "2-digit",
-              minute: "2-digit",
-              hour12: false,
+            const time = departure.toLocaleTimeString("ko-KR", {
+              hour: "2-digit", minute: "2-digit", hour12: false,
             });
-
-            const nid2 = await scheduleAlarmAt(departureAt, {
+            ids.push(await scheduleAlarmAt(departure, {
               title: "지금 출발!",
-              body: `${app.destPlace.name}에 늦지 않으려면 지금 출발해야 해요! (${timeText})`,
+              body: `${app.destPlace.name}에 늦지 않으려면 지금 출발해야 해요! (${time})`,
               data: { type: "DEPARTURE", appointmentId: id },
-            });
-            newIds.push(nid2);
-
-            await get().startVerifyNag(id, 10);
-
-            set((s) => ({
-              appointments: s.appointments.map((a) =>
-                a.id === id ? { ...a, scheduledDepartureNotifId: newIds } : a
-              ),
             }));
+            const end = +departure + DEPARTURE_CONSTANTS.CAMERA_WINDOW_LATE_MINUTES * 60000;
+            for (let t = +departure + 30000; t < end; t += 60000) {
+              if (t <= Date.now()) continue;
+              nags.push(await scheduleAlarmAt(new Date(t), {
+                title: "아직 인증을 안 했어요!",
+                body: "신발 사진을 찍어주세요.",
+                data: { type: "VERIFY_NAG", appointmentId: id },
+              }));
+            }
+            await scheduleReminders(app, departure, get().reminderMinutes, ids);
           } finally {
+            if (get().appointments.includes(app) && ids.length) {
+              set((state) => ({
+                appointments: state.appointments.map((a) => a === app
+                  ? { ...a, scheduledDepartureNotifId: ids, scheduledVerifyNagNotifId: nags }
+                  : a),
+              }));
+              await cancelAlarms([...(app.scheduledDepartureNotifId ?? []), ...(app.scheduledVerifyNagNotifId ?? [])]);
+            } else {
+              await cancelAlarms([...ids, ...nags]);
+            }
             set({ isScheduling: false });
           }
         },
@@ -319,40 +354,6 @@ export const usePlacesStore = create<PlacesState>()(
         // ---------------------------
         // verify nag (1분마다) 예약/취소
         // ---------------------------
-        startVerifyNag: async (id, minutes = 10) => {
-          const app = get().appointments.find((a) => a.id === id);
-          if (!app || !app.destPlace) return;
-
-          // 이미 인증했으면 시작 X
-          if (app.isCameraVerified) return;
-
-          // 이미 예약돼있으면 중복 예약 X
-          if ((app.scheduledVerifyNagNotifId ?? []).length > 0) return;
-
-          const departureAt = calculateDepartureAt(
-            app.meetingDate,
-            app.meetingTime,
-            app.selectedRoute,
-            10
-          );
-          if (!departureAt) return;
-
-          const startAt = new Date(departureAt.getTime() + 30_000);
-
-          // 출발 시각부터 minutes분 동안 1분 간격 알림을 DATE로 여러 개 예약
-          const ids = await scheduleVerifyNagSeries(startAt, minutes, {
-            title: "아직 인증을 안 했어요!",
-            body: "신발 사진을 찍어주세요.",
-            data: { appointmentId: id },
-          });
-
-          set((s) => ({
-            appointments: s.appointments.map((a) =>
-              a.id === id ? { ...a, scheduledVerifyNagNotifId: ids } : a
-            ),
-          }));
-        },
-
         cancelVerifyNag: async (id) => {
           await internalCancelVerifyNag(id);
 
@@ -455,7 +456,18 @@ export const usePlacesStore = create<PlacesState>()(
     {
       name: "places-store-v7",
       storage: createJSONStorage(() => AsyncStorage),
+      onRehydrateStorage: () => (state) => {
+        // 구버전은 출발 30초 후부터 1분 간격으로 10개를 순서대로 저장했다.
+        for (const app of state?.appointments ?? []) {
+          const nags = app.scheduledVerifyNagNotifId ?? [];
+          const stale = app.isCameraVerified
+            ? [...nags, ...(app.scheduledDepartureNotifId ?? [])]
+            : nags.slice(DEPARTURE_CONSTANTS.CAMERA_WINDOW_LATE_MINUTES);
+          if (stale.length) void cancelAlarms(stale);
+        }
+      },
       partialize: (s) => ({
+        reminderMinutes: s.reminderMinutes,
         appointments: s.appointments,
         myHouse: s.myHouse,
       }),

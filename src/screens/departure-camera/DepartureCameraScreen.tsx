@@ -37,7 +37,7 @@ export default function DepartureCameraScreen() {
   const [isTaking, setIsTaking] = useState(false);
   const [facing, setFacing] = useState<CameraType>("back");
 
-  const { setCameraVerified, cancelVerifyNag } = usePlacesStore();
+  const { setCameraVerified, cancelDepartureAlarm, cancelVerifyNag } = usePlacesStore();
   const appt = usePlacesStore((s) => s.appointments?.find((a: Appointment) => a.id === appId));
 
   const departureAt = useMemo(() => {
@@ -89,9 +89,9 @@ export default function DepartureCameraScreen() {
 
   const radius = LOCATION_CONSTANTS.ALLOWED_RADIUS_METERS;
   const range =
-    clock(new Date(+departureAt - DEPARTURE_CONSTANTS.EARLY_ALLOWANCE_MINUTES * 60000)) +
+    clock(new Date(+departureAt - DEPARTURE_CONSTANTS.CAMERA_WINDOW_EARLY_MINUTES * 60000)) +
     " – " +
-    clock(new Date(+departureAt + DEPARTURE_CONSTANTS.LATE_ALLOWANCE_MINUTES * 60000));
+    clock(new Date(+departureAt + DEPARTURE_CONSTANTS.CAMERA_WINDOW_LATE_MINUTES * 60000));
   const back = () => (router.canGoBack() ? router.back() : router.replace("/"));
   const explain = (title: string, message: string) => show({ title, message });
   if (!permission.granted) {
@@ -206,13 +206,13 @@ export default function DepartureCameraScreen() {
         currentLat: loc.coords.latitude,
         currentLng: loc.coords.longitude,
         allowedRadiusM: LOCATION_CONSTANTS.ALLOWED_RADIUS_METERS,
-        allowEarlyMs: DEPARTURE_CONSTANTS.EARLY_ALLOWANCE_MINUTES * 60 * 1000,
-        allowLateMs: DEPARTURE_CONSTANTS.LATE_ALLOWANCE_MINUTES * 60 * 1000,
+        allowEarlyMs: DEPARTURE_CONSTANTS.CAMERA_WINDOW_EARLY_MINUTES * 60 * 1000,
+        allowLateMs: DEPARTURE_CONSTANTS.CAMERA_WINDOW_LATE_MINUTES * 60 * 1000,
       });
 
       if (verdict.ok) {
         setCameraVerified(appId, true);
-        await cancelVerifyNag(appId);
+        await Promise.all([cancelDepartureAlarm(appId), cancelVerifyNag(appId)]);
 
         show({ title: "출발 인증 완료", message: "이 약속의 출발 알림이 멈췄어요.", ok: true });
       } else {
