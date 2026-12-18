@@ -43,10 +43,8 @@ export default function RootLayout() {
   }, [setStatus]);
 
   useEffect(() => {
-    pingInstallOnce().catch((e) => {
-      const status = e?.response?.status;
-      const data = e?.response?.data;
-      console.log("[install ping failed]", status ?? "", data ?? e?.message ?? e);
+    void pingInstallOnce().catch(() => {
+      if (__DEV__) console.warn("설치 정보 전송 실패");
     });
   }, []);
 

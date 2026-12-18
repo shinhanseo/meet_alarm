@@ -94,10 +94,7 @@ export default function UpdateMeetingScreen() {
     if (originPlace || draft?.editingId !== editId || !editId) return;
     (async () => {
       const { status } = await Location.requestForegroundPermissionsAsync();
-      if (status !== "granted") {
-        console.log("위치 권한 거부됨");
-        return;
-      }
+      if (status !== "granted") return;
 
       const location = await Location.getCurrentPositionAsync({});
       const r = {
